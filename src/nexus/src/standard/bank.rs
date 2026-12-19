@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::data::tooling::transaction_parts_serde;
 use crate::data::tooling::id_transaction_parts_serde;
 use crate::standard::sync::ComPrint;
+use crate::standard::version_control::MergeResolution;
 use materialui::materials::MaterialColors;
 use uuid::Uuid;
 use crate::data::save_data::Action;
@@ -337,11 +338,11 @@ impl Bank {
     }
 
     /// Forces the `Bank` overwrite existing data.
-    pub fn force_update(&mut self, new_ledger: Vec<Transaction>, new_currency_exchange: CurrencyExchange, new_tag_registry: TagRegistry, new_version: Uuid) {
-        self.ledger = new_ledger;
-        self.currency_exchange = new_currency_exchange;
-        self.tag_registry = new_tag_registry;
-        self.update_version(Some(new_version));
+    pub fn force_update(&mut self, resolution: MergeResolution) {
+        self.ledger = resolution.new_ledger;
+        self.currency_exchange = resolution.new_currency_exchange;
+        self.tag_registry = resolution.new_tag_registry;
+        self.update_version(Some(resolution.new_version));
     }
 
     /// Pushes a new version to the `history` whenever a save data change is made.
@@ -1089,6 +1090,13 @@ impl TagRegistry {
             if registration.color == color { tags.push(registration.tag.clone()) }
         }
         tags
+    }
+    
+
+    /// Returns a list of all `Tag`s.
+    #[must_use]
+    pub fn get_all_tags(&self) -> Vec<Tag> {
+        self.registry.iter().map(|reg| reg.tag.clone()).collect()
     }
 }
 

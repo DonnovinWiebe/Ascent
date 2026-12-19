@@ -4,6 +4,7 @@ pub mod confirm_import_page;
 pub mod confirm_legacy_import_page;
 pub mod critical_errors_page;
 pub mod help_page;
+pub mod merge_conflict_page;
 pub mod minor_errors_page;
 pub mod settings_page;
 pub mod sync_page;

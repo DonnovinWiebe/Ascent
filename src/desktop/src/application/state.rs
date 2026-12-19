@@ -154,9 +154,13 @@ impl AppState {
     #[must_use]
     pub fn is_resolving_merge_conflict(&self) -> bool { self.merge_resolution_builder.is_some() }
 
-    /// Gets the current `merge_resolution_builder`.
+    /// Gets a reference to the current `merge_resolution_builder`.
     #[must_use]
-    pub fn merge_resolution_builder(&self) -> Option<MergeResolutionBuilder> { self.merge_resolution_builder.clone() }
+    pub fn merge_resolution_builder(&self) -> &Option<MergeResolutionBuilder> { &self.merge_resolution_builder }
+
+    /// Gets the a mutable reference to the current `merge_resolution_builder`.
+    #[must_use]
+    pub fn merge_resolution_builder_mut(&mut self) -> &mut Option<MergeResolutionBuilder> { &mut self.merge_resolution_builder }
     
     /// Gets the current `page`.
     #[must_use]

@@ -12,13 +12,15 @@ use nexus::standard::version_control::MergeResolutionBuilder;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::FromPrimitive;
 use nexus::crypto::bit_bank::BitBank;
+use uuid::Uuid;
 //use crate::pages::bit_wallet_management_pages::{add_bit_wallet_page, edit_bit_wallet_page};
 //use crate::pages::bit_wallets_page::bit_wallets_page;
-use crate::application::signal::{AddBitWalletSignal, AddTransactionSignal, BitWalletsPageSignal, EditBitWalletSignal, EditTransactionSignal, FilterSignal, GeneralSignal, KeybindSignal, SaveDataSignal, SettingsSignal, Signal, TagRegistrySignal, TransactionsPageSignal, TrendsSignal};
+use crate::application::signal::{AddBitWalletSignal, AddTransactionSignal, BitWalletsPageSignal, EditBitWalletSignal, EditTransactionSignal, FilterSignal, GeneralSignal, KeybindSignal, MergeConflictSignal, SaveDataSignal, SettingsSignal, Signal, TagRegistrySignal, TransactionsPageSignal, TrendsSignal};
 use crate::application::state::{AppState, BankState, BitWalletState, ConnectionState, FilterState, RingChartsState, SaveState, SettingsState, TagRegistrationSlipStateManager, TransactionState, TrendsState};
 use crate::pages::confirm_import_page::confirm_import_page;
 use crate::pages::confirm_legacy_import_page::confirm_legacy_import_page;
 use crate::pages::help_page::{help_button, help_page};
+use crate::pages::merge_conflict_page::{self, build_resolution_button, merge_conflict_page};
 use crate::pages::minor_errors_page::minor_errors_page;
 use crate::pages::settings_page::settings_page;
 use crate::pages::sync_page::{go_back_to_settings_button, sync_page};
@@ -60,6 +62,7 @@ pub enum Pages {
     SyncSettings,
     WarningsPage,
     MinorErrorsPage,
+    MergeConflictPage,
 }
 impl Pages {
     /// Returns the name for a given `Page`.
@@ -80,6 +83,7 @@ impl Pages {
             Pages::SyncSettings => { "Sync Settings".to_string() }
             Pages::WarningsPage => { "Warnings".to_string() }
             Pages::MinorErrorsPage => { "Minor Errors".to_string() }
+            Pages::MergeConflictPage => { "Merge Conflict".to_string() }
         }
     }
     
@@ -100,6 +104,7 @@ impl Pages {
             Pages::SyncSettings => "arrows-rotate".to_string(),
             Pages::WarningsPage => "triangle-exclamation".to_string(),
             Pages::MinorErrorsPage => "circle-exclamation".to_string(),
+            Pages::MergeConflictPage => "code-merge".to_string(),
         }
     }
 
@@ -2027,6 +2032,66 @@ impl App {
             }
         }
     }
+
+    /// Processes signals related to resolving merge conflicts.
+    fn process_merge_conflict_signal(&mut self, signal: MergeConflictSignal) -> Task<Signal> {
+        match signal {
+            MergeConflictSignal::SelectQuantumTransactionVariant(quantum_transaction_id, variant_index) => {
+                if let Some(builder) = self.app_state.merge_resolution_builder_mut() {
+                    builder.select(quantum_transaction_id, variant_index);
+                    Task::none()
+                }
+                else {
+                    self.app_state.pass_error(&Schrod::<()>::new_fail("Tried to modify a merge conflict resolution with no builder!", "App::process_merge_conflict_signal() - SelectQuantumTransactionVariant"));
+                    Task::none()
+                }
+            }
+            
+            MergeConflictSignal::SelectTagRegistryVariant(variant) => {
+                if let Some(builder) = self.app_state.merge_resolution_builder_mut() {
+                    builder.update_tag_registry_selection(variant);
+                    Task::none()
+                }
+                else {
+                    self.app_state.pass_error(&Schrod::<()>::new_fail("Tried to modify a merge conflict resolution with no builder!", "App::process_merge_conflict_signal() - SelectTagRegistryVariant"));
+                    Task::none()
+                }
+            }
+            
+            MergeConflictSignal::SelectCurrencyExchangeVariant(variant) => {
+                if let Some(builder) = self.app_state.merge_resolution_builder_mut() {
+                    builder.update_tag_registry_selection(variant);
+                    Task::none()
+                }
+                else {
+                    self.app_state.pass_error(&Schrod::<()>::new_fail("Tried to modify a merge conflict resolution with no builder!", "App::process_merge_conflict_signal() - SelectCurrencyExchangeVariant"));
+                    Task::none()
+                }
+            }
+            
+            MergeConflictSignal::Build => {
+                if let Some(builder) = self.app_state.merge_resolution_builder_mut() {
+                    let resolution = builder.clone().build();
+                    self.app_state.update_merge_resolution_bulder(None);
+                    self.bank.force_update(resolution.clone());
+                    
+                    Task::batch(vec![
+                        self.save_bank_data_task(),
+                        self.send_request_task(ClientRequest::ForceUpdate { resolution }),
+                        self.update_tag_registry_task(),
+                        self.update_trend_parse_task(),
+                        self.update_ring_parse_task(),
+                        self.refresh_currency_exchange_task(),
+                        App::flag_finished_interaction_task(),
+                    ])
+                }
+                else {
+                    self.app_state.pass_error(&Schrod::<()>::new_fail("Tried to build a merge conflict resolution with no builder!", "App::process_merge_conflict_signal() - Build"));
+                    Task::none()
+                }
+            }
+        }
+    }
     
     /// Updates the `App` based on a given `Signal`.
     pub fn update(&mut self, signal: Signal) -> Task<Signal> {
@@ -2034,6 +2099,9 @@ impl App {
         if !self.save_state.saved_successfully() || !self.save_state.loaded_successfully() {
             return Task::none();
         }
+
+        // goes to the merge conflict page if it has been flagged
+        if self.app_state.merge_resolution_builder().is_some() { self.app_state.update_page(Pages::MergeConflictPage); }
     
         // if the app loaded successfully, the app runs as normal
         match signal {
@@ -2050,6 +2118,7 @@ impl App {
             //Signal::EditBitWalletSignal(signal) => self.process_edit_bit_wallet_signal(signal),
             Signal::SettingsSignal(signal) => self.process_settings_signal(signal),
             Signal::SaveDataSignal(signal) => self.process_save_data_signal(signal),
+            Signal::MergeConflictSignal(signal) => self.process_merge_conflict_signal(signal),
         }
     }
     
@@ -2116,6 +2185,7 @@ impl App {
             Pages::SyncSettings => { vec![go_back_to_settings_button(self), server_notification(self)] }
             Pages::WarningsPage => { vec![] }
             Pages::MinorErrorsPage => { vec![] }
+            Pages::MergeConflictPage => { vec![build_resolution_button(self)] }
         };
 
         // a stack containing the header and the page content
@@ -2135,6 +2205,7 @@ impl App {
                 Pages::SyncSettings => { sync_page(self) }
                 Pages::WarningsPage => { warnings_page(self) }
                 Pages::MinorErrorsPage => { minor_errors_page(self) }
+                Pages::MergeConflictPage => { merge_conflict_page(self) }
             },
             
             header(self, header_content),

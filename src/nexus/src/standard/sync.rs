@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tokio::sync::Mutex;
 use uuid::Uuid;
-use crate::standard::{bank::{Bank, BankAction, CurrencyExchange, TagRegistry}, transaction::Transaction};
+use crate::standard::{bank::{Bank, BankAction, CurrencyExchange, TagRegistry}, transaction::Transaction, version_control::MergeResolution};
 
 pub type BankInstance = Arc<Mutex<Bank>>;
 pub const DEFAULT_ROUTE: &'static str = "/sync";
@@ -55,8 +55,8 @@ pub enum ClientRequest {
     /// A basic request to perform a given action.
     Perform { action: BankAction, starting_client_revision: Uuid, resulting_client_revision: Uuid },
 
-    /// A command to overwrite server data for the attached reason.
-    ForceUpdate { updated_ledger: Vec<Transaction>, updated_currency_exchange: CurrencyExchange, updated_tag_registry: TagRegistry, updated_revision: Uuid },
+    /// A command to overwrite server data.
+    ForceUpdate { resolution: MergeResolution },
 
     /// A request to get the last revision on the server for the following reason.
     RequestLastRevision { context: Context },
@@ -69,7 +69,7 @@ impl ComPrint for ClientRequest {
         match self {
             ClientRequest::Ping => "[Ping]".to_string(),
             ClientRequest::Perform { action, starting_client_revision, resulting_client_revision } => "[Perform]".to_string(),
-            ClientRequest::ForceUpdate { updated_ledger, updated_currency_exchange, updated_tag_registry, updated_revision } => "[Force update]".to_string(),
+            ClientRequest::ForceUpdate { resolution } => "[Force update]".to_string(),
             ClientRequest::RequestLastRevision { context } => "[Request last revision]".to_string(),
             ClientRequest::RequestData { context } => "[Request ledger]".to_string(),
         }
@@ -79,7 +79,7 @@ impl ComPrint for ClientRequest {
         match self {
             ClientRequest::Ping => "[Ping]".to_string(),
             ClientRequest::Perform { action, starting_client_revision, resulting_client_revision } => format!("{} - {}", self.com_type(), action.com_type()),
-            ClientRequest::ForceUpdate { updated_ledger, updated_currency_exchange, updated_tag_registry, updated_revision } => "[Force update]".to_string(),
+            ClientRequest::ForceUpdate { resolution } => "[Force update]".to_string(),
             ClientRequest::RequestLastRevision { context } => format!("{} - {}", self.com_type(), context.com_type()),
             ClientRequest::RequestData { context } => format!("{} - {}", self.com_type(), context.com_type()),
         }
@@ -183,7 +183,7 @@ pub enum Interaction {
 pub mod ClientController {
     use schrod::Schrod;
     use serde_json::json;
-    use crate::standard::{bank::Bank, sync::{Client, ClientRequest, ComPrint, Context, Interaction, ServerResponse::{self}}, version_control::VersionComparisonResult};
+    use crate::standard::{bank::Bank, sync::{Client, ClientRequest, ComPrint, Context, Interaction, ServerResponse::{self}}, version_control::{MergeResolution, VersionComparisonResult}};
 
     /// Sends a `ClientRequest` to the server and receives back a `ServerResponse` in the form of an `Interaction`.
     #[must_use]
@@ -260,10 +260,12 @@ pub mod ClientController {
                                         let tag_registry = app.bank().tag_registry.clone();
                                         let revision = app.bank().get_last_revision();
                                         app.log_next_request(ClientRequest::ForceUpdate {
-                                            updated_ledger: ledger,
-                                            updated_currency_exchange: currency_exchange,
-                                            updated_tag_registry: tag_registry,
-                                            updated_revision: revision,
+                                            resolution: MergeResolution {
+                                                new_version: revision,
+                                                new_ledger: ledger,
+                                                new_tag_registry: tag_registry,
+                                                new_currency_exchange: currency_exchange,
+                                            },
                                         });
                                     },
 
@@ -286,10 +288,12 @@ pub mod ClientController {
                                         let tag_registry = app.bank().tag_registry.clone();
                                         let revision = app.bank().get_last_revision();
                                         app.log_next_request(ClientRequest::ForceUpdate {
-                                            updated_ledger: ledger,
-                                            updated_currency_exchange: currency_exchange,
-                                            updated_tag_registry: tag_registry,
-                                            updated_revision: revision,
+                                            resolution: MergeResolution {
+                                                new_version: revision,
+                                                new_ledger: ledger,
+                                                new_tag_registry: tag_registry,
+                                                new_currency_exchange: currency_exchange,
+                                            },
                                         });
                                     },
 
@@ -447,8 +451,32 @@ pub mod ServerController {
                 }
             },
 
-            ClientRequest::ForceUpdate { updated_ledger, updated_currency_exchange, updated_tag_registry, updated_revision } => {
-                bank.force_update(updated_ledger, updated_currency_exchange, updated_tag_registry, updated_revision);
+            ClientRequest::ForceUpdate { resolution } => {
+                // force updating
+                bank.force_update(resolution);
+
+                // the action succeeded
+                tracing::info!("Force updated the Bank's data.");
+
+                // saving
+                let save_data = SaveData::BankData {
+                    history: bank.get_history(),
+                    transactions: bank.get_ledger_copy(),
+                    currency_exchange: bank.currency_exchange.clone(),
+                    tag_registry: bank.tag_registry.clone()
+                };
+                let save_result = save_data.save(SaveDataType::BankData, Platforms::Server);
+
+                // saving failed
+                if save_result.is_fail() {
+                    tracing::error!("Failed to save!");
+                    let response = ServerResponse::Error { log: save_result };
+                    tracing::info!("Replying: {}", response.com_details());
+                    return Json(response)
+                }
+
+                // saving succeeded
+                tracing::info!("Saved.");
                 let response = ServerResponse::Approve;
                 tracing::info!("Replying: {}", response.com_details());
                 return Json(response)

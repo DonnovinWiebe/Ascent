@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use iced::widget::text_editor::Action;
 use nexus::standard::sync::{Interaction, ServerResponse};
+use nexus::standard::version_control::ConflictChoice;
 use uuid::Uuid;
 use nexus::standard::bank::{CurrencyExchange, TagRegistry};
 use nexus::standard::parse::FlowTypes;
@@ -83,6 +84,11 @@ pub enum Signal {
     /// 
     /// Data passed: `SaveDataSignal`
     SaveDataSignal(SaveDataSignal),
+    
+    /// Tells the `App` to process signals related to merge conflicts.
+    /// 
+    /// Data passed: `MergeConflictSignal`
+    MergeConflictSignal(MergeConflictSignal),
 }
 
 
@@ -754,4 +760,28 @@ pub enum SaveDataSignal {
     /// 
     /// Data passed: nothing
     OpenDataLocation,
+}
+
+/// Signals relating to the merge conflicts.
+#[derive(Debug, Clone)]
+pub enum MergeConflictSignal {
+    /// Selects a variant in a `QuantumTransaction`.
+    /// 
+    /// Data passed: `QuantumTransaction` id, variant index
+    SelectQuantumTransactionVariant(Uuid, usize),
+
+    /// Selects a `TagRegistry` variant.
+    /// 
+    /// Data passed: variant
+    SelectTagRegistryVariant(ConflictChoice),
+
+    /// Selects a `CurrencyExchange` variant.
+    /// 
+    /// Data passed: variant
+    SelectCurrencyExchangeVariant(ConflictChoice),
+
+    /// Starts building a finished `MergeResolution`.
+    /// 
+    /// Data passed: nothing
+    Build,
 }

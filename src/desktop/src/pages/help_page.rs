@@ -87,6 +87,8 @@ fn get_page_info(app: &App) -> String {
         Pages::WarningsPage => "This page displays recent warning found.".to_string(),
 
         Pages::MinorErrorsPage => "This page displays recent minor errors found.".to_string(),
+        
+        Pages::MergeConflictPage => "This page allows users to select which data to keep in the case of mismatching client and server data.".to_string(),
     }
 }
 
@@ -144,6 +146,8 @@ fn get_page_keybinds<'a>(app: &'a App) -> Vec<Element<'a, Signal>> {
         Pages::WarningsPage => vec![],
         
         Pages::MinorErrorsPage => vec![],
+        
+        Pages::MergeConflictPage => vec![],
     }
 }
 

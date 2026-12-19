@@ -1,5 +1,13 @@
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use crate::standard::{bank::{CurrencyExchange, TagRegistry}, transaction::Transaction};
+
+/// Enumerates the choices for which data to keep during a merge conflict.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ConflictChoice {
+    Client,
+    Server,
+}
 
 /// Enumerates the kinds of results possible from a comparison of two `Transaction`s.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -69,6 +77,7 @@ impl VersionComparisonResult {
 
 
 /// The new merged data that both the server and client will use after a merge conflict.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MergeResolution {
     pub new_version: Uuid,
     pub new_ledger: Vec<Transaction>,
@@ -90,6 +99,8 @@ pub struct QuantumTransaction {
     /// Determines which `Transaction` is desired if the given `QuantumTransaction` is a duplicate.
     /// This is always `0` if it represents a unique `Transaction`.
     selection: usize,
+    /// Determines if this transaction will be kept or deleted.
+    keep: bool,
 }
 impl QuantumTransaction {
     // initializing
@@ -97,7 +108,7 @@ impl QuantumTransaction {
     #[must_use]
     fn new(transactions: Vec<Transaction>, form: TransactionComparisonResult) -> QuantumTransaction {
         if transactions.is_empty() { panic!("Each QuantumTransaction must have at least one Transaction! - QuantumTransaction::new()") }
-        QuantumTransaction { transactions, form, selection: 0 }
+        QuantumTransaction { transactions, form, selection: 0, keep: true }
     }
 
 
@@ -105,7 +116,7 @@ impl QuantumTransaction {
     // getters
     /// Gets the id for the `Transaction`/`Transaction`s being held in superposition.
     #[must_use]
-    fn id(&self) -> Uuid { self.transactions[0].get_id() }
+    pub fn id(&self) -> Uuid { self.transactions[0].get_id() }
 
     /// Gets the `Transaction`/`Transaction`s being held in superposition.
     #[must_use]
@@ -119,6 +130,10 @@ impl QuantumTransaction {
     #[must_use]
     pub fn selection(&self) -> usize { self.selection }
 
+    /// Checks if this `QuantumTransaction` will be kept.
+    #[must_use]
+    pub fn is_kept(&self) -> bool { self.keep }
+
     /// Gets the selected `Transaction`.
     /// This is only meant to be used when the `MergeResolution` is being built.
     #[must_use]
@@ -127,10 +142,13 @@ impl QuantumTransaction {
 
 
     // management
-    /// Selects a new `Transaction` varient.
+    /// Selects a new `Transaction` varient. If there is only one (a `Unique` form), or if the
+    /// `Transaction` being selected is already selected, the `keep` value will be toggled so
+    /// the user can choose if they want to keep this `QuantumTransaction`.
     fn select(&mut self, new_selection: usize) {
         if new_selection >= self.transactions.len() { return }
-        self.selection = new_selection;
+        if self.selection == new_selection { self.keep = !self.keep; }
+        else { self.selection = new_selection; }
     }
 }
 
@@ -149,10 +167,10 @@ pub struct MergeResolutionBuilder {
     client_currency_exchange: CurrencyExchange,
     /// The copy of the `CurrencyExchange` that was on the server.
     server_currency_exchange: CurrencyExchange,
-    /// Determines if the client's `TagRegistry` will be used.
-    use_client_tag_registry: bool,
-    /// Determines if the client's `CurrencyExchange` will be used.
-    use_client_currency_exchange: bool,
+    /// Determines which `TagRegistry` will be used.
+    tag_registry_selection: ConflictChoice,
+    /// Determines which `CurrencyExchange` will be used.
+    currency_exchange_selection: ConflictChoice,
 }
 impl MergeResolutionBuilder {
     /// Assembles the MergeResolutionBuilder from the client and server `ledger`s.
@@ -216,8 +234,8 @@ impl MergeResolutionBuilder {
             server_tag_registry,
             client_currency_exchange,
             server_currency_exchange,
-            use_client_tag_registry: true,
-            use_client_currency_exchange: true,
+            tag_registry_selection: ConflictChoice::Client,
+            currency_exchange_selection: ConflictChoice::Client,
         }
     }
 
@@ -235,14 +253,40 @@ impl MergeResolutionBuilder {
         }
     }
 
-    /// Updates whether or not the client's version of the `TagRegistry` will be used.
-    pub fn update_use_client_tag_registry(&mut self, new_value: bool) {
-        self.use_client_tag_registry = new_value;
+    /// Gets which variant of the `TagRegistry` will be used.
+    #[must_use]
+    pub fn get_tag_registry_selection(&self) -> ConflictChoice { self.tag_registry_selection }
+
+    /// Gets a variant of the `TagRegistry`.
+    #[must_use]
+    pub fn get_tag_registry(&self, variant: ConflictChoice) -> &TagRegistry {
+        match variant {
+            ConflictChoice::Client => &self.client_tag_registry,
+            ConflictChoice::Server => &self.server_tag_registry,
+        }
+    }
+
+    /// Gets which variant of the `CurrencyExchange` will be used.
+    #[must_use]
+    pub fn get_currency_exchange_selection(&self) -> ConflictChoice { self.currency_exchange_selection }
+    
+    /// Gets a variant of the `CurrencyExchange`.
+    #[must_use]
+    pub fn get_currency_exchange(&self, variant: ConflictChoice) -> &CurrencyExchange {
+        match variant {
+            ConflictChoice::Client => &self.client_currency_exchange,
+            ConflictChoice::Server => &self.server_currency_exchange,
+        }
     }
     
-    /// Updates whether or not the client's version of the `CurrencyExchange` will be used.
-    pub fn update_use_client_currency_exchange(&mut self, new_value: bool) {
-        self.use_client_currency_exchange = new_value;
+    /// Updates which version of the `TagRegistry` will be used.
+    pub fn update_tag_registry_selection(&mut self, new_selection: ConflictChoice) {
+        self.tag_registry_selection = new_selection;
+    }
+    
+    /// Updates which version of the `CurrencyExchange` will be used.
+    pub fn update_currency_exchange_selection(&mut self, new_selection: ConflictChoice) {
+        self.currency_exchange_selection = new_selection;
     }
     
     /// Converts the `MergeResolutionBuilder` into a finalized `MergeResolution`.
@@ -250,11 +294,18 @@ impl MergeResolutionBuilder {
     pub fn build(self) -> MergeResolution {
         let transactions: Vec<Transaction> = self.quantum_transactions
             .into_iter()
+            .filter(|qt| qt.is_kept())
             .map(|qt| qt.get_selected())
             .collect();
 
-        let tag_registry = if self.use_client_tag_registry { self.client_tag_registry } else { self.server_tag_registry };
-        let currency_exchange = if self.use_client_currency_exchange { self.client_currency_exchange } else { self.server_currency_exchange };
+        let tag_registry = match self.tag_registry_selection {
+            ConflictChoice::Client => { self.client_tag_registry }
+            ConflictChoice::Server => { self.server_tag_registry }
+        };
+        let currency_exchange = match self.currency_exchange_selection {
+            ConflictChoice::Client => { self.client_currency_exchange }
+            ConflictChoice::Server => { self.server_currency_exchange }
+        };
         
         MergeResolution {
             new_version: Uuid::new_v4(),
