@@ -2088,54 +2088,57 @@ impl App {
     /// Renders the `App`.
     #[must_use]
     pub fn view<'a>(&'a self) -> Element<'a, Signal> {
-        // runs the normal pages system if there are no critical errors
-        if self.app_state.critical_errors().is_empty() {
-            // shows the helping page if the user is requesting help
-            if self.app_state.is_helping() { help_page(self).into() }
-
-            // displays the regular page system if the user does not want help
-            else {
-                // gets the additional content for the page header depending on the page
-                let header_content = match self.app_state.page() {
-                    Pages::Transactions => { vec![warning_flag_button(self), server_notification(self)] }
-                    Pages::AddingTransaction => { vec![] }
-                    Pages::EditingTransaction => { vec![] }
-                    Pages::Trends => { vec![server_notification(self)] }
-                    Pages::TagRegistry => { vec![] }
-                    Pages::Settings => { vec![server_notification(self)] }
-                    Pages::ConfirmImport => { vec![] }
-                    Pages::ConfirmLegacyImport => { vec![] }
-                    Pages::SyncSettings => { vec![go_back_to_settings_button(self), server_notification(self)] }
-                    Pages::WarningsPage => { vec![] }
-                    Pages::MinorErrorsPage => { vec![] }
-                };
-
-                // a stack containing the header and the page content
-                stack!(
-                    match self.app_state.page() {
-                        Pages::Transactions => { transactions_page(self) }
-                        Pages::AddingTransaction => { add_transaction_page(self) }
-                        Pages::EditingTransaction => { edit_transaction_page(self) }
-                        Pages::Trends => { trends_page(self) }
-                        Pages::TagRegistry => { tag_registry_page(self) }
-                        //Pages::BitWallets => { bit_wallets_page(self) }
-                        //Pages::AddingBitWallet => { add_bit_wallet_page(self) }
-                        //Pages::EditingBitWallet => { edit_bit_wallet_page(self) }
-                        Pages::Settings => { settings_page(self) }
-                        Pages::ConfirmImport => { confirm_import_page(self) }
-                        Pages::ConfirmLegacyImport => { confirm_legacy_import_page(self) }
-                        Pages::SyncSettings => { sync_page(self) }
-                        Pages::WarningsPage => { warnings_page(self) }
-                        Pages::MinorErrorsPage => { minor_errors_page(self) }
-                    },
-                    
-                    header(self, header_content),
-                ).into()
-            }
+        // if critical errors were found, an error log page is displayed
+        if !self.app_state.critical_errors().is_empty() {
+            return critical_errors_page(self).into();
         }
 
-        // if critical errors were found, an error log page is displayed
-        else { critical_errors_page(self).into() }
+
+        
+        // shows the helping page if the user is requesting help
+        if self.app_state.is_helping() {
+            return help_page(self).into();
+        }
+
+
+        
+        // runs the normal pages system if there are no critical errors
+        // gets the additional content for the page header depending on the page
+        let header_content = match self.app_state.page() {
+            Pages::Transactions => { vec![warning_flag_button(self), server_notification(self)] }
+            Pages::AddingTransaction => { vec![] }
+            Pages::EditingTransaction => { vec![] }
+            Pages::Trends => { vec![server_notification(self)] }
+            Pages::TagRegistry => { vec![] }
+            Pages::Settings => { vec![server_notification(self)] }
+            Pages::ConfirmImport => { vec![] }
+            Pages::ConfirmLegacyImport => { vec![] }
+            Pages::SyncSettings => { vec![go_back_to_settings_button(self), server_notification(self)] }
+            Pages::WarningsPage => { vec![] }
+            Pages::MinorErrorsPage => { vec![] }
+        };
+
+        // a stack containing the header and the page content
+        stack!(
+            match self.app_state.page() {
+                Pages::Transactions => { transactions_page(self) }
+                Pages::AddingTransaction => { add_transaction_page(self) }
+                Pages::EditingTransaction => { edit_transaction_page(self) }
+                Pages::Trends => { trends_page(self) }
+                Pages::TagRegistry => { tag_registry_page(self) }
+                //Pages::BitWallets => { bit_wallets_page(self) }
+                //Pages::AddingBitWallet => { add_bit_wallet_page(self) }
+                //Pages::EditingBitWallet => { edit_bit_wallet_page(self) }
+                Pages::Settings => { settings_page(self) }
+                Pages::ConfirmImport => { confirm_import_page(self) }
+                Pages::ConfirmLegacyImport => { confirm_legacy_import_page(self) }
+                Pages::SyncSettings => { sync_page(self) }
+                Pages::WarningsPage => { warnings_page(self) }
+                Pages::MinorErrorsPage => { minor_errors_page(self) }
+            },
+            
+            header(self, header_content),
+        ).into()
     }
 
 
