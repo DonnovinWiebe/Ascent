@@ -1,5 +1,5 @@
 use uuid::Uuid;
-use crate::standard::transaction::Transaction;
+use crate::standard::{bank::{CurrencyExchange, TagRegistry}, transaction::Transaction};
 
 /// Enumerates the kinds of results possible from a comparison of two `Transaction`s.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,10 +68,12 @@ impl VersionComparisonResult {
 
 
 
-/// The new merged `ledger` that both the server and client will use after a merge conflict.
+/// The new merged data that both the server and client will use after a merge conflict.
 pub struct MergeResolution {
     pub new_version: Uuid,
     pub new_ledger: Vec<Transaction>,
+    pub new_tag_registry: TagRegistry,
+    pub new_currency_exchange: CurrencyExchange,
 }
 
 
@@ -79,6 +81,7 @@ pub struct MergeResolution {
 /// Holds `Transaction`s in a form that can be used to reconcile conflicting `SaveData` versions.
 /// It can hold either a single `Transaction`, or two in case there are duplicates.
 /// Each `QuantumTransaction` is also assigned with its corresponding result from a `Transaction` comparison.
+#[derive(Debug, Clone, PartialEq)]
 pub struct QuantumTransaction {
     /// The single unique or two duplicate `Transaction`s.
     transactions: Vec<Transaction>,
@@ -134,14 +137,34 @@ impl QuantumTransaction {
 
 
 /// A helper object used to build a `MergeResolution`.
+#[derive(Debug, Clone, PartialEq)]
 pub struct MergeResolutionBuilder {
     /// The list of `QuantumTransaction`s that will be interacted with.
     quantum_transactions: Vec<QuantumTransaction>,
+    /// The copy of the `TagRegistry` that was on the client.
+    client_tag_registry: TagRegistry,
+    /// The copy of the `TagRegistry` that was on the server.
+    server_tag_registry: TagRegistry,
+    /// The copy of the `CurrencyExchange` that was on the client.
+    client_currency_exchange: CurrencyExchange,
+    /// The copy of the `CurrencyExchange` that was on the server.
+    server_currency_exchange: CurrencyExchange,
+    /// Determines if the client's `TagRegistry` will be used.
+    use_client_tag_registry: bool,
+    /// Determines if the client's `CurrencyExchange` will be used.
+    use_client_currency_exchange: bool,
 }
 impl MergeResolutionBuilder {
     /// Assembles the MergeResolutionBuilder from the client and server `ledger`s.
     #[must_use]
-    pub fn new(client_ledger: Vec<Transaction>, mut server_ledger: Vec<Transaction>) -> MergeResolutionBuilder {
+    pub fn new(
+        client_ledger: Vec<Transaction>,
+        mut server_ledger: Vec<Transaction>,
+        client_tag_registry: TagRegistry,
+        server_tag_registry: TagRegistry,
+        client_currency_exchange: CurrencyExchange,
+        server_currency_exchange: CurrencyExchange,
+    ) -> MergeResolutionBuilder {
         // the intermediate building list
         let mut quantum_transactions: Vec<QuantumTransaction> = Vec::new();
         
@@ -187,7 +210,15 @@ impl MergeResolutionBuilder {
         quantum_transactions.extend(qts);
 
         // returning the finsihed builder object
-        MergeResolutionBuilder { quantum_transactions }
+        MergeResolutionBuilder {
+            quantum_transactions,
+            client_tag_registry,
+            server_tag_registry,
+            client_currency_exchange,
+            server_currency_exchange,
+            use_client_tag_registry: true,
+            use_client_currency_exchange: true,
+        }
     }
 
     /// Gets the list of `QuantumTransaction`s.
@@ -203,6 +234,16 @@ impl MergeResolutionBuilder {
             }
         }
     }
+
+    /// Updates whether or not the client's version of the `TagRegistry` will be used.
+    pub fn update_use_client_tag_registry(&mut self, new_value: bool) {
+        self.use_client_tag_registry = new_value;
+    }
+    
+    /// Updates whether or not the client's version of the `CurrencyExchange` will be used.
+    pub fn update_use_client_currency_exchange(&mut self, new_value: bool) {
+        self.use_client_currency_exchange = new_value;
+    }
     
     /// Converts the `MergeResolutionBuilder` into a finalized `MergeResolution`.
     #[must_use]
@@ -211,7 +252,15 @@ impl MergeResolutionBuilder {
             .into_iter()
             .map(|qt| qt.get_selected())
             .collect();
+
+        let tag_registry = if self.use_client_tag_registry { self.client_tag_registry } else { self.server_tag_registry };
+        let currency_exchange = if self.use_client_currency_exchange { self.client_currency_exchange } else { self.server_currency_exchange };
         
-        MergeResolution { new_version: Uuid::new_v4(), new_ledger: transactions }
+        MergeResolution {
+            new_version: Uuid::new_v4(),
+            new_ledger: transactions,
+            new_tag_registry: tag_registry,
+            new_currency_exchange: currency_exchange,
+        }
     }
 }

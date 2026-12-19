@@ -8,6 +8,7 @@ use materialui::materials::MaterialThemes;
 use nexus::data::paths;
 use nexus::data::tooling::Platforms;
 use nexus::standard::sync::{Client, ClientController, ClientRequest, ComPrint, DEFAULT_ROUTE, Interaction};
+use nexus::standard::version_control::MergeResolutionBuilder;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::FromPrimitive;
 use nexus::crypto::bit_bank::BitBank;
@@ -183,8 +184,17 @@ impl Client for App {
         self.app_state.log_request(request);
     }
     
-    fn log_start_merge_conflict(&mut self, server_ledger: Vec<Transaction>) {
-        todo!()
+    fn log_start_merge_conflict(&mut self, server_ledger: Vec<Transaction>, server_tag_registry: TagRegistry, server_currency_exchange: CurrencyExchange) {
+        let merge_resolution_builder = MergeResolutionBuilder::new(
+            self.bank.get_ledger_copy(),
+            server_ledger,
+            self.bank.tag_registry.clone(),
+            server_tag_registry,
+            self.bank.currency_exchange.clone(),
+            server_currency_exchange,
+        );
+
+        self.app_state.update_merge_resolution_bulder(Some(merge_resolution_builder));
     }
 }
 impl App {

@@ -1,6 +1,7 @@
 use iced::{Theme, widget::text_editor::Content};
 use materialui::{components::DatePickerModes, materials::MaterialThemes};
 use nexus::standard::sync::ClientRequest;
+use nexus::standard::version_control::MergeResolutionBuilder;
 use schrod::Schrod;
 use uuid::Uuid;
 use crate::application::{app::Pages, warnings::Warnings};
@@ -51,6 +52,9 @@ pub struct AppState {
     is_logging_minor_errors: bool,
     /// Tracks the current connection state between the client and server.
     connection_state: ConnectionState,
+    /// If a merge conflict is in progress, this holds the current builder being used to
+    /// resolve it.
+    merge_resolution_builder: Option<MergeResolutionBuilder>,
     /// The current page.
     page: Pages,
     /// Tracks if the user is currently asking for help on the current `page`.
@@ -82,6 +86,7 @@ impl AppState {
             warnings: Vec::new(),
             is_logging_minor_errors: true,
             connection_state: ConnectionState::None,
+            merge_resolution_builder: None,
             page: Pages::Transactions,
             is_helping: false,
         }
@@ -144,6 +149,14 @@ impl AppState {
     /// Gets the current `connection_state`.
     #[must_use]
     pub fn connection_state(&self) -> ConnectionState { self.connection_state }
+
+    /// Checks if a merge conflict is in the process of being resolved.
+    #[must_use]
+    pub fn is_resolving_merge_conflict(&self) -> bool { self.merge_resolution_builder.is_some() }
+
+    /// Gets the current `merge_resolution_builder`.
+    #[must_use]
+    pub fn merge_resolution_builder(&self) -> Option<MergeResolutionBuilder> { self.merge_resolution_builder.clone() }
     
     /// Gets the current `page`.
     #[must_use]
@@ -226,6 +239,9 @@ impl AppState {
 
     /// Updates the current `connection_state`.
     pub fn update_connection_state(&mut self, new_state: ConnectionState) { self.connection_state = new_state; }
+
+    /// Updates the current `merge_resolution_builder`.
+    pub fn update_merge_resolution_bulder(&mut self, new_optional_builder: Option<MergeResolutionBuilder>) { self.merge_resolution_builder = new_optional_builder; }
     
     /// Updates the current `page`.
     pub fn update_page(&mut self, new_page: Pages) { self.page = new_page; }

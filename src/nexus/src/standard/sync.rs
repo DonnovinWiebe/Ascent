@@ -29,7 +29,7 @@ pub trait Client {
     fn log_next_request(&mut self, request: ClientRequest);
     
     /// Starts a merge conflint resolution.
-    fn log_start_merge_conflict(&mut self, server_ledger: Vec<Transaction>);
+    fn log_start_merge_conflict(&mut self, server_ledger: Vec<Transaction>, server_tag_registry: TagRegistry, server_currency_exchange: CurrencyExchange);
 
 }
 
@@ -61,8 +61,8 @@ pub enum ClientRequest {
     /// A request to get the last revision on the server for the following reason.
     RequestLastRevision { context: Context },
 
-    /// A request to get the entire ledger of the server for the following reason.
-    RequestLedger { context: Context },
+    /// A request to get an entire set of the server's data for the following reason.
+    RequestData { context: Context },
 }
 impl ComPrint for ClientRequest {
     fn com_type(&self) -> String {
@@ -71,7 +71,7 @@ impl ComPrint for ClientRequest {
             ClientRequest::Perform { action, starting_client_revision, resulting_client_revision } => "[Perform]".to_string(),
             ClientRequest::ForceUpdate { updated_ledger, updated_currency_exchange, updated_tag_registry, updated_revision } => "[Force update]".to_string(),
             ClientRequest::RequestLastRevision { context } => "[Request last revision]".to_string(),
-            ClientRequest::RequestLedger { context } => "[Request ledger]".to_string(),
+            ClientRequest::RequestData { context } => "[Request ledger]".to_string(),
         }
     }
     
@@ -81,7 +81,7 @@ impl ComPrint for ClientRequest {
             ClientRequest::Perform { action, starting_client_revision, resulting_client_revision } => format!("{} - {}", self.com_type(), action.com_type()),
             ClientRequest::ForceUpdate { updated_ledger, updated_currency_exchange, updated_tag_registry, updated_revision } => "[Force update]".to_string(),
             ClientRequest::RequestLastRevision { context } => format!("{} - {}", self.com_type(), context.com_type()),
-            ClientRequest::RequestLedger { context } => format!("{} - {}", self.com_type(), context.com_type()),
+            ClientRequest::RequestData { context } => format!("{} - {}", self.com_type(), context.com_type()),
         }
     }
 }
@@ -103,8 +103,8 @@ pub enum ServerResponse {
     /// Sends back the last revision on the server for the following reason.
     SendLastRevision { server_revision: Uuid, context: Context },
 
-    /// Sends back the entire ledger on the server for the following reason.
-    SendLedger { ledger: Vec<Transaction>, context: Context },
+    /// Sends back the entire data set from the server for the following reason.
+    SendData { ledger: Vec<Transaction>, tag_registry: TagRegistry, currency_exchange: CurrencyExchange, context: Context },
 }
 impl ComPrint for ServerResponse {
     fn com_type(&self) -> String {
@@ -113,7 +113,7 @@ impl ComPrint for ServerResponse {
             ServerResponse::Approve => "[Approve]".to_string(),
             ServerResponse::Error { log } => "[Error]".to_string(),
             ServerResponse::SendLastRevision { server_revision, context } => "[Send last revision]".to_string(),
-            ServerResponse::SendLedger { ledger, context } => "[Send ledger]".to_string(),
+            ServerResponse::SendData { ledger, tag_registry, currency_exchange, context } => "[Send data]".to_string(),
         }
     }
 
@@ -123,7 +123,7 @@ impl ComPrint for ServerResponse {
             ServerResponse::Approve => "[Approve]".to_string(),
             ServerResponse::Error { log } => "[Error]".to_string(),
             ServerResponse::SendLastRevision { server_revision, context } => format!("{} - {}", self.com_type(), context.com_type()),
-            ServerResponse::SendLedger { ledger, context } => format!("{} - {}", self.com_type(), context.com_type()),
+            ServerResponse::SendData { ledger, tag_registry, currency_exchange, context } => format!("{} - {}", self.com_type(), context.com_type()),
         }
     }
 }
@@ -269,7 +269,7 @@ pub mod ClientController {
 
                                     VersionComparisonResult::Behind => {
                                         tracing::warn!("The client's data is behind that of the server!");
-                                        app.log_next_request(ClientRequest::RequestLedger { context: Context::MergeConflict });
+                                        app.log_next_request(ClientRequest::RequestData { context: Context::MergeConflict });
                                     }
                                 }
                             },
@@ -295,7 +295,7 @@ pub mod ClientController {
 
                                     VersionComparisonResult::Behind => {
                                         tracing::warn!("The client's data is behind that of the server!");
-                                        app.log_next_request(ClientRequest::RequestLedger { context: Context::MergeConflict });
+                                        app.log_next_request(ClientRequest::RequestData { context: Context::MergeConflict });
                                     }
                                 }
                             },
@@ -307,11 +307,11 @@ pub mod ClientController {
                     
                     // the server sent it's ledger for one of the following reasons:
                     // merge conflict: a merge conflict has started
-                    ServerResponse::SendLedger { ledger, context } => {
+                    ServerResponse::SendData { ledger, tag_registry, currency_exchange, context } => {
                         app.log_good();
                         
                         match context {
-                            Context::MergeConflict => { app.log_start_merge_conflict(ledger.clone()); },
+                            Context::MergeConflict => { app.log_start_merge_conflict(ledger.clone(), tag_registry.clone(), currency_exchange.clone(),); },
                             
                             // no other context is allowed
                             _ => { tracing::warn!("Bad interaction: {}", response.com_details()); },
@@ -460,8 +460,11 @@ pub mod ServerController {
                 return Json(response)
             },
 
-            ClientRequest::RequestLedger { context } => {
-                let response = ServerResponse::SendLedger { ledger: bank.get_ledger_copy(), context };
+            ClientRequest::RequestData { context } => {
+                let ledger = bank.get_ledger_copy();
+                let tag_registry = bank.tag_registry.clone();
+                let currency_exchange = bank.currency_exchange.clone();
+                let response = ServerResponse::SendData { ledger, tag_registry, currency_exchange, context };
                 tracing::info!("Replying: {}", response.com_details());
                 return Json(response)
             },
