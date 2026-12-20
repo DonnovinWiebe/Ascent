@@ -8,6 +8,7 @@ use iced::widget::scrollable::{Direction, Scrollbar};
 use crate::application::app::{App, Pages};
 use crate::application::signal::{GeneralSignal, SaveDataSignal, SettingsSignal, Signal};
 use crate::pages::settings_page::setting_heading;
+use crate::ui::sync_ui::long_server_notification;
 use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, ThemeProvider, Widths, header, navigation_panel, panel, panel_button, panel_text_input, spacer, ui_string};
 use materialui::materials::{MaterialThemes, Depths, MaterialColors, MaterialStyle, Materials};
 use nexus::standard::bank::{CurrencyExchange, ExchangeRate, ExchangeRateStatus};
@@ -37,7 +38,10 @@ fn parameters_list<'a>(
             spacer(Orientations::Vertical, Spacing::HeaderSpace),
 
             info(app),
+            
+            spacer(Orientations::Vertical, Spacing::Medium),
             toggle_sync_button(app),
+            long_server_notification(app),
             
             spacer(Orientations::Vertical, Spacing::Small),
             setting_heading(app, "Server Address".to_string()),

@@ -1836,6 +1836,9 @@ impl App {
 
             SettingsSignal::ToggleSync => {
                 self.app_state.toggle_sync();
+                let new_state = if self.app_state.sync() { ConnectionState::Good } else { ConnectionState::None };
+                self.app_state.update_connection_state(new_state);
+                
                 Task::batch(vec![
                     self.save_preferences_task(),
                     App::send_request_task(&self, ClientRequest::Ping),

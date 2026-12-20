@@ -1,5 +1,5 @@
 use iced::{Element, widget::row, Center, Fill};
-use materialui::{components::{ButtonShapes, Spacing, TextSizes, panel_button, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
+use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
 use crate::application::{app::{App, Pages}, signal::{GeneralSignal, Signal}, state::ConnectionState};
 use iced_font_awesome::fa_icon_solid as icon;
 
@@ -99,5 +99,43 @@ fn server_out_of_sync_notification<'a>(
         icon("code-branch"),
         Signal::GeneralSignal(GeneralSignal::ChangePageTo(Pages::SyncSettings)),
         true,
+    )
+}
+
+/// A long format notification on the status of the server.
+#[must_use]
+pub fn long_server_notification<'a>(
+    app: &'a App,
+) -> Element<'a, Signal> {
+    let color = match app.get_app_state().connection_state() {
+        ConnectionState::None => { MaterialColors::Card }
+        ConnectionState::Good => { MaterialColors::success() }
+        ConnectionState::Error => { MaterialColors::danger() }
+        ConnectionState::Unauthorized => { MaterialColors::danger() }
+        ConnectionState::Incompatible => { MaterialColors::danger() }
+        ConnectionState::OutOfSync => { MaterialColors::warning() }
+    };
+
+    let message = match app.get_app_state().connection_state() {
+        ConnectionState::None => { "Not connected" }
+        ConnectionState::Good => { "Connected" }
+        ConnectionState::Error => { "Connection Error!" }
+        ConnectionState::Unauthorized => { "Unauthorized Access! Please update the token..." }
+        ConnectionState::Incompatible => { "Client/Server Sync Protocol Version Mismatch! Please update one of them..." }
+        ConnectionState::OutOfSync => { "Out of Sync!" }
+    };
+    
+    panel(
+        app,
+        MaterialStyle { material: Materials::Plastic, color, depth: Depths::Proud },
+        PanelSize { width: Widths::MediumCard, height: Heights::Shrink },
+        PaddingSizes::Micro,{
+            row![
+                spacer(Orientations::Horizontal, Spacing::Fill),
+                ui_string(app, message, TextSizes::Interactable, MaterialColors::StrongText),
+                spacer(Orientations::Horizontal, Spacing::Fill),
+            ]
+            .into()
+        }
     )
 }
