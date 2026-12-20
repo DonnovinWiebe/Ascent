@@ -13,6 +13,8 @@ pub fn server_notification<'a>(
         
         ConnectionState::Unauthorized => { server_unauthorized_notification(app) },
         
+        ConnectionState::Incompatible => { server_incompatible_notification(app) },
+        
         ConnectionState::OutOfSync => { server_out_of_sync_notification(app) },
         
         _ => {
@@ -57,6 +59,25 @@ fn server_unauthorized_notification<'a>(
         },
         ButtonShapes::Minimal,
         icon("ban"),
+        Signal::GeneralSignal(GeneralSignal::ChangePageTo(Pages::SyncSettings)),
+        true,
+    )
+}
+
+/// A clickable notification that the client and server do not have matching sync protocol versions.
+#[must_use]
+fn server_incompatible_notification<'a>(
+    app: &'a App,
+) -> Element<'a, Signal> {
+    panel_button(
+        app,
+        MaterialStyle {
+            material: Materials::Plastic,
+            color: MaterialColors::danger(),
+            depth: Depths::Proud,
+        },
+        ButtonShapes::Minimal,
+        icon("not-equal"),
         Signal::GeneralSignal(GeneralSignal::ChangePageTo(Pages::SyncSettings)),
         true,
     )

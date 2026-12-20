@@ -11,6 +11,14 @@ pub const DEFAULT_ROUTE: &'static str = "/sync";
 
 
 
+/// This denotes the "version" of the client/server connection protocol so that
+/// mismatching versions and fail gracefully.
+pub const SYNC_PROTOCOL_VERSION: u32 = 1;
+/// This is the header used to send the protocol version.
+pub const SYNC_PROTOCOL_HEADER: &str = "ascent-sync-protocol-version";
+
+
+
 /// Defines what a client needs to be able to do.
 pub trait Client {
     /// Gets an immutable reference to the `Client`'s `Bank`.
@@ -24,6 +32,9 @@ pub trait Client {
 
     /// Logs unauthorized access to the server.
     fn log_unauthorized(&mut self);
+
+    /// Logs that the client and server are using incompatible sync protocols.
+    fn log_incompatible_api(&mut self);
 
     /// Logs that a next request that has to be made based on some prior `Interaction`.
     fn log_next_request(&mut self, request: ClientRequest);
@@ -175,6 +186,9 @@ pub enum Interaction {
 
     /// The interaction was not authorized (bad token).
     Unauthorized,
+
+    /// The client and server are using different sync protocol versions.
+    IncompatibleAPI,
 }
 
 
@@ -183,7 +197,7 @@ pub enum Interaction {
 pub mod ClientController {
     use schrod::Schrod;
     use serde_json::json;
-    use crate::standard::{bank::Bank, sync::{Client, ClientRequest, ComPrint, Context, Interaction, ServerResponse::{self}}, version_control::{MergeResolution, VersionComparisonResult}};
+    use crate::standard::{bank::Bank, sync::{Client, ClientRequest, ComPrint, Context, Interaction, SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION, ServerResponse::{self}}, version_control::{MergeResolution, VersionComparisonResult}};
 
     /// Sends a `ClientRequest` to the server and receives back a `ServerResponse` in the form of an `Interaction`.
     #[must_use]
@@ -192,6 +206,7 @@ pub mod ClientController {
         let reqwest_response = match reqwest::Client::new()
                 .post(server_address)
                 .bearer_auth(token)
+                .header(SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION.to_string())
                 .json(&json!(request))
                 .send()
                 .await
@@ -203,6 +218,9 @@ pub mod ClientController {
 
         // checks if the response is unauthorized
         if reqwest_response.status() == reqwest::StatusCode::UNAUTHORIZED { return Interaction::Unauthorized }
+
+        // checks if the server is using the same sync protocol
+        if reqwest_response.status() == reqwest::StatusCode::UPGRADE_REQUIRED { return Interaction::IncompatibleAPI }
 
         // checks if the response has any error
         let reqwest_response = match reqwest_response.error_for_status() {
@@ -227,6 +245,7 @@ pub mod ClientController {
                     ServerResponse::Pong => {
                         tracing::info!("Pong");
                         app.log_good();
+                        app.log_next_request(ClientRequest::RequestLastRevision { context: Context::SyncCheck });
                     },
 
                     // last request was approved
@@ -324,17 +343,23 @@ pub mod ClientController {
                 }
             },
 
+            // there was an error interacting with the server
+            Interaction::Error { log } => {
+                tracing::error!("There was an error interacting with the server!");
+                app.log_error(log.clone());
+            },
+
             // the interaction was unauthorized
             Interaction::Unauthorized => {
                 tracing::error!("Unauthorized server access!");
                 app.log_unauthorized();
             },
 
-            // there was an error interacting with the server
-            Interaction::Error { log } => {
-                tracing::error!("There was an error interacting with the server!");
-                app.log_error(log.clone());
-            }
+            // the server is using a different sync protocol version
+            Interaction::IncompatibleAPI => {
+                tracing::error!("Client/server version mismatch! (Upgrade one!)");
+                app.log_incompatible_api();
+            },
         }
     }
 }
@@ -342,17 +367,18 @@ pub mod ClientController {
 
 
 pub mod ServerController {
-    use axum::{Json, Router, extract::{Request, State}, middleware::{self, Next}, response::Response, routing::post};
+    use axum::{Json, Router, extract::{Request, State}, middleware::{self, Next}, response::{IntoResponse, Response}, routing::post};
     use axum::http::header;
     use reqwest::StatusCode;
     use tokio::net::TcpListener;
     use tower_http::trace::TraceLayer;
-    use crate::{data::{save_data::{SaveData, SaveDataType}, tooling::Platforms}, standard::sync::{BankInstance, ComPrint, Context, DEFAULT_ROUTE, ClientRequest, ServerResponse}};
+    use crate::{data::{save_data::{SaveData, SaveDataType}, tooling::Platforms}, standard::sync::{BankInstance, ClientRequest, ComPrint, Context, DEFAULT_ROUTE, SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION, ServerResponse}};
 
     pub fn create_router(bank: BankInstance, token: String) -> Router {
         Router::new()
             .route(DEFAULT_ROUTE, post(handle_request))
             .layer(middleware::from_fn_with_state(token, require_token))
+            .layer(middleware::from_fn(check_protocol))
             .layer(TraceLayer::new_for_http())
             .with_state(bank)
     }
@@ -366,7 +392,7 @@ pub mod ServerController {
     async fn require_token(State(token): State<String>, request: Request, next: Next) -> Result<Response, StatusCode> {
         let provided = request
             .headers()
-            .get(header::AUTHORIZATION) // yields "Bearer `token`"
+            .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
             .map(normalize_token);
@@ -375,6 +401,22 @@ pub mod ServerController {
         else {
             tracing::warn!("Rejected unauthorized request!");
             Err(StatusCode::UNAUTHORIZED)
+        }
+    }
+
+    async fn check_protocol(request: Request, next: Next) -> Response {
+        let client_sync_protocol_version = request.headers()
+            .get(SYNC_PROTOCOL_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u32>().ok());
+    
+        if client_sync_protocol_version == Some(SYNC_PROTOCOL_VERSION) {
+            next.run(request).await
+        }
+        else {
+            tracing::warn!("Client and server sync protocol versions do not match!");
+            tracing::warn!("Hint: Upgrade one of them!");
+            (StatusCode::UPGRADE_REQUIRED, [(SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION.to_string())]).into_response()
         }
     }
     

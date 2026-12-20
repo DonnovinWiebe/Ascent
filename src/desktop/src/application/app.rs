@@ -185,6 +185,10 @@ impl Client for App {
         self.app_state.update_connection_state(ConnectionState::Unauthorized);
     }
 
+    fn log_incompatible_api(&mut self) {
+        self.app_state.update_connection_state(ConnectionState::Incompatible);
+    }
+
     fn log_next_request(&mut self, request: ClientRequest) {
         self.app_state.log_request(request);
     }

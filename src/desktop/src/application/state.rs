@@ -17,6 +17,7 @@ pub enum ConnectionState {
     Good,
     Error,
     Unauthorized,
+    Incompatible,
     OutOfSync,
 }
 
