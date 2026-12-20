@@ -2080,11 +2080,11 @@ impl App {
                     
                     Task::batch(vec![
                         self.save_bank_data_task(),
-                        self.send_request_task(ClientRequest::ForceUpdate { resolution }),
                         self.update_tag_registry_task(),
                         self.update_trend_parse_task(),
                         self.update_ring_parse_task(),
                         self.refresh_currency_exchange_task(),
+                        Task::done(Signal::MergeConflictSignal(MergeConflictSignal::SendReconciledMergeResolution)),
                         App::flag_finished_interaction_task(),
                     ])
                 }
@@ -2092,6 +2092,11 @@ impl App {
                     self.app_state.pass_error(&Schrod::<()>::new_fail("Tried to build a merge conflict resolution with no builder!", "App::process_merge_conflict_signal() - Build"));
                     Task::none()
                 }
+            }
+
+            MergeConflictSignal::SendReconciledMergeResolution => {
+                let reconciled_resolution = self.bank.pull_resolution();
+                self.send_request_task(ClientRequest::ForceUpdate { resolution: reconciled_resolution })
             }
         }
     }

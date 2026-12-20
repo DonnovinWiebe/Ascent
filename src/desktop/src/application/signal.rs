@@ -784,4 +784,9 @@ pub enum MergeConflictSignal {
     /// 
     /// Data passed: nothing
     Build,
+
+    /// Starts sending a locally reconciled `MergeResolution`.
+    /// 
+    /// Data passed: nothing
+    SendReconciledMergeResolution,
 }

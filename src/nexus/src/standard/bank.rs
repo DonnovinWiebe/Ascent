@@ -345,6 +345,21 @@ impl Bank {
         self.update_version(Some(resolution.new_version));
     }
 
+    /// Creates a new `MergeResolution` based on the data already in the bank.
+    /// Please note that this is only intended to be used after a proper and successful
+    /// merge conflict resolution to give the server the new data after it has been locally
+    /// reconciled by running automated updates on the `TagRegistry`, `CurrencyExchange`,
+    /// and the like.
+    #[must_use]
+    pub fn pull_resolution(&self) -> MergeResolution {
+        MergeResolution {
+            new_version: self.get_last_revision(),
+            new_ledger: self.get_ledger_copy(),
+            new_tag_registry: self.tag_registry.clone(),
+            new_currency_exchange: self.currency_exchange.clone(),
+        }
+    }
+
     /// Pushes a new version to the `history` whenever a save data change is made.
     /// Updates to the new version if one is supplied, or creates a new one.
     fn update_version(&mut self, new_version: Option<Uuid>) {
