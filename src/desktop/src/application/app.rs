@@ -681,7 +681,9 @@ impl App {
 
             GeneralSignal::ParseServerInteraction(interaction) => {
                 ClientController::handle_interaction(self, interaction);
-                Task::none()
+
+                if let Some(new_request) = self.app_state.get_next_request() { self.send_request_task(new_request) }
+                else { Task::none() }
             }
 
             GeneralSignal::FinishedInteraction => {
