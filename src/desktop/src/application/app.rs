@@ -2062,7 +2062,7 @@ impl App {
             
             MergeConflictSignal::SelectCurrencyExchangeVariant(variant) => {
                 if let Some(builder) = self.app_state.merge_resolution_builder_mut() {
-                    builder.update_tag_registry_selection(variant);
+                    builder.update_currency_exchange_selection(variant);
                     Task::none()
                 }
                 else {
