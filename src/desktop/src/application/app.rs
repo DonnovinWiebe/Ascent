@@ -2074,8 +2074,9 @@ impl App {
             MergeConflictSignal::Build => {
                 if let Some(builder) = self.app_state.merge_resolution_builder_mut() {
                     let resolution = builder.clone().build();
-                    self.app_state.update_merge_resolution_bulder(None);
                     self.bank.force_update(resolution.clone());
+                    self.app_state.update_merge_resolution_bulder(None);
+                    self.app_state.update_page(Pages::Transactions);
                     
                     Task::batch(vec![
                         self.save_bank_data_task(),
