@@ -58,7 +58,7 @@ pub enum VersionComparisonResult {
 impl VersionComparisonResult {
     /// Compares the last version on the server to the version history on the client and returns the result.
     #[must_use]
-    pub fn compare(server_version: Uuid, client_version_history: Vec<Uuid>) -> VersionComparisonResult {
+    pub fn compare(server_version: Uuid, client_version_history: &[Uuid]) -> VersionComparisonResult {
         // The client has no history
         if client_version_history.is_empty() { return VersionComparisonResult::Behind }
 
@@ -107,7 +107,7 @@ impl QuantumTransaction {
     /// Creates a new `QuantumTransaction`.
     #[must_use]
     fn new(transactions: Vec<Transaction>, form: TransactionComparisonResult) -> QuantumTransaction {
-        if transactions.is_empty() { panic!("Each QuantumTransaction must have at least one Transaction! - QuantumTransaction::new()") }
+        assert!(!transactions.is_empty(), "Each QuantumTransaction must have at least one Transaction! - QuantumTransaction::new()");
         QuantumTransaction { transactions, form, selection: 0, keep: true }
     }
 
@@ -173,7 +173,7 @@ pub struct MergeResolutionBuilder {
     currency_exchange_selection: ConflictChoice,
 }
 impl MergeResolutionBuilder {
-    /// Assembles the MergeResolutionBuilder from the client and server `ledger`s.
+    /// Assembles the `MergeResolutionBuilder` from the client and server `ledger`s.
     #[must_use]
     pub fn new(
         client_ledger: Vec<Transaction>,
@@ -198,6 +198,7 @@ impl MergeResolutionBuilder {
             // each transaction in the client ledger is compared against each transaction
             // in the server ledger until either a match or duplicate is found
             for i in 0..server_ledger.len() {
+                #[allow(clippy::match_wildcard_for_single_variants)]
                 match TransactionComparisonResult::compare(&client_transaction, &server_ledger[i]) {
                     TransactionComparisonResult::Match => {
                         let qt = QuantumTransaction::new(vec![client_transaction.clone()], TransactionComparisonResult::Match);
@@ -213,7 +214,7 @@ impl MergeResolutionBuilder {
                         break;
                     },
                     _ => {},
-                };
+                }
             };
             // if no matches or duplicates were found, the transaction is guaranteed to be unique
             if !added {
@@ -300,8 +301,8 @@ impl MergeResolutionBuilder {
     pub fn build(self) -> MergeResolution {
         let transactions: Vec<Transaction> = self.quantum_transactions
             .into_iter()
-            .filter(|qt| qt.is_kept())
-            .map(|qt| qt.get_selected())
+            .filter(QuantumTransaction::is_kept)
+            .map(QuantumTransaction::get_selected)
             .collect();
 
         let tag_registry = match self.tag_registry_selection {

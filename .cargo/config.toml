@@ -1,0 +1,2 @@
+[alias]
+lint = "clippy --workspace --all-targets -- -W clippy::pedantic -A clippy::module_name_repetitions"

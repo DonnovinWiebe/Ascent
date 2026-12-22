@@ -1,7 +1,6 @@
 use std::path::PathBuf;
-
 use iced::widget::text_editor::Action;
-use nexus::standard::sync::{Interaction, ServerResponse};
+use nexus::standard::sync::{Interaction};
 use nexus::standard::version_control::ConflictChoice;
 use uuid::Uuid;
 use nexus::standard::bank::{CurrencyExchange, TagRegistry};
@@ -150,6 +149,9 @@ pub enum GeneralSignal {
     /// Data passed: nothing
     Launch,
 
+    /// Tells the `App` to parse a server interaction.
+    /// 
+    /// Data passed: interaction
     ParseServerInteraction(Interaction),
 
     /// Tells the `App` that an interaction event loop has concluded.
@@ -763,7 +765,7 @@ pub enum SaveDataSignal {
 }
 
 /// Signals relating to the merge conflicts.
-#[derive(Debug, Clone)]
+#[derive(Debug, Copy, Clone)]
 pub enum MergeConflictSignal {
     /// Selects a variant in a `QuantumTransaction`.
     /// 

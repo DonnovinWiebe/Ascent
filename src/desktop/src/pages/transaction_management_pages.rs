@@ -9,7 +9,7 @@ use iced::widget::text::Alignment;
 use iced_font_awesome::fa_icon_solid as icon;
 use crate::application::app::App;
 use crate::application::signal::{AddTransactionSignal, EditTransactionSignal, GeneralSignal, Signal};
-use materialui::components::{ButtonShapes, DatePickerModes, Directions, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, TransactionManagementTypes, Widths, header, panel, panel_button, panel_text_editor, panel_text_input, spacer, ui_string};
+use materialui::components::{ButtonShapes, DatePickerModes, Directions, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, TransactionManagementTypes, Widths, panel, panel_button, panel_text_editor, panel_text_input, spacer, ui_string};
 use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 use nexus::standard::transaction::{Date, Months, Tag, TagStyles, Transaction};
 
@@ -607,8 +607,8 @@ fn add_current_tag_signal(
         TransactionManagementTypes::Editing => { app.get_edit_transaction_state().current_tag_string() }
     };
     let signal = match transaction_management {
-        TransactionManagementTypes::Adding => { Signal::AddTransactionSignal(AddTransactionSignal::AddNewTransactionTag(tag_string.to_string())) }
-        TransactionManagementTypes::Editing => { Signal::EditTransactionSignal(EditTransactionSignal::AddEditTransactionTag(tag_string.to_string())) }
+        TransactionManagementTypes::Adding => { Signal::AddTransactionSignal(AddTransactionSignal::AddNewTransactionTag(tag_string.clone())) }
+        TransactionManagementTypes::Editing => { Signal::EditTransactionSignal(EditTransactionSignal::AddEditTransactionTag(tag_string.clone())) }
     };
     let is_valid = Tag::is_allowed(&tag_string);
     

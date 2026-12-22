@@ -1,13 +1,12 @@
 use std::sync::Arc;
 use schrod::Schrod;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 use crate::standard::{bank::{Bank, BankAction, CurrencyExchange, TagRegistry}, transaction::Transaction, version_control::MergeResolution};
 
 pub type BankInstance = Arc<Mutex<Bank>>;
-pub const DEFAULT_ROUTE: &'static str = "/sync";
+pub const DEFAULT_ROUTE: &str = "/sync";
 
 
 
@@ -79,18 +78,18 @@ impl ComPrint for ClientRequest {
     fn com_type(&self) -> String {
         match self {
             ClientRequest::Ping => "[Ping]".to_string(),
-            ClientRequest::Perform { action, starting_client_revision, resulting_client_revision } => "[Perform]".to_string(),
-            ClientRequest::ForceUpdate { resolution } => "[Force update]".to_string(),
-            ClientRequest::RequestLastRevision { context } => "[Request last revision]".to_string(),
-            ClientRequest::RequestData { context } => "[Request ledger]".to_string(),
+            ClientRequest::Perform { .. } => "[Perform]".to_string(),
+            ClientRequest::ForceUpdate { .. } => "[Force update]".to_string(),
+            ClientRequest::RequestLastRevision { .. } => "[Request last revision]".to_string(),
+            ClientRequest::RequestData { .. } => "[Request ledger]".to_string(),
         }
     }
     
     fn com_details(&self) -> String {
         match self {
             ClientRequest::Ping => "[Ping]".to_string(),
-            ClientRequest::Perform { action, starting_client_revision, resulting_client_revision } => format!("{} - {}", self.com_type(), action.com_type()),
-            ClientRequest::ForceUpdate { resolution } => "[Force update]".to_string(),
+            ClientRequest::Perform { action, .. } => format!("{} - {}", self.com_type(), action.com_type()),
+            ClientRequest::ForceUpdate { .. } => "[Force update]".to_string(),
             ClientRequest::RequestLastRevision { context } => format!("{} - {}", self.com_type(), context.com_type()),
             ClientRequest::RequestData { context } => format!("{} - {}", self.com_type(), context.com_type()),
         }
@@ -122,9 +121,9 @@ impl ComPrint for ServerResponse {
         match self {
             ServerResponse::Pong => "[Pong]".to_string(),
             ServerResponse::Approve => "[Approve]".to_string(),
-            ServerResponse::Error { log } => "[Error]".to_string(),
-            ServerResponse::SendLastRevision { server_revision, context } => "[Send last revision]".to_string(),
-            ServerResponse::SendData { ledger, tag_registry, currency_exchange, context } => "[Send data]".to_string(),
+            ServerResponse::Error { .. } => "[Error]".to_string(),
+            ServerResponse::SendLastRevision { .. } => "[Send last revision]".to_string(),
+            ServerResponse::SendData { .. } => "[Send data]".to_string(),
         }
     }
 
@@ -132,9 +131,9 @@ impl ComPrint for ServerResponse {
         match self {
             ServerResponse::Pong => "[Pong]".to_string(),
             ServerResponse::Approve => "[Approve]".to_string(),
-            ServerResponse::Error { log } => "[Error]".to_string(),
-            ServerResponse::SendLastRevision { server_revision, context } => format!("{} - {}", self.com_type(), context.com_type()),
-            ServerResponse::SendData { ledger, tag_registry, currency_exchange, context } => format!("{} - {}", self.com_type(), context.com_type()),
+            ServerResponse::Error { .. } => "[Error]".to_string(),
+            ServerResponse::SendLastRevision { context, .. } => format!("{} - {}", self.com_type(), context.com_type()),
+            ServerResponse::SendData { context, .. } => format!("{} - {}", self.com_type(), context.com_type()),
         }
     }
 }
@@ -194,10 +193,10 @@ pub enum Interaction {
 
 
 /// Defines the functionality needed to run a client.
-pub mod ClientController {
+pub mod client_controller {
     use schrod::Schrod;
     use serde_json::json;
-    use crate::standard::{bank::Bank, sync::{Client, ClientRequest, ComPrint, Context, Interaction, SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION, ServerResponse::{self}}, version_control::{MergeResolution, VersionComparisonResult}};
+    use crate::standard::{sync::{Client, ClientRequest, ComPrint, Context, Interaction, SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION, ServerResponse::{self}}, version_control::{MergeResolution, VersionComparisonResult}};
 
     /// Sends a `ClientRequest` to the server and receives back a `ServerResponse` in the form of an `Interaction`.
     #[must_use]
@@ -230,7 +229,7 @@ pub mod ClientController {
 
         // returns a good response
         match reqwest_response.json::<ServerResponse>().await {
-            Ok(response) => Interaction::Good { response: response },
+            Ok(response) => Interaction::Good { response },
             Err(err) => Interaction::Error { log: Schrod::from_result(Err(err), "Server interaction failed!", "ClientControll::send()") }
         }
     }
@@ -268,7 +267,7 @@ pub mod ClientController {
                         
                         match context {
                             Context::SyncCheck => {
-                                let comparison_result = VersionComparisonResult::compare(*server_revision, app.bank().get_history());
+                                let comparison_result = VersionComparisonResult::compare(*server_revision, &app.bank().get_history());
                                 match comparison_result {
                                     VersionComparisonResult::Matching => { tracing::info!("Checkup passed with matching histories between the client and server.") },
 
@@ -296,7 +295,7 @@ pub mod ClientController {
                             },
 
                             Context::RevisionMismatch => {
-                                let comparison_result = VersionComparisonResult::compare(*server_revision, app.bank().get_history());
+                                let comparison_result = VersionComparisonResult::compare(*server_revision, &app.bank().get_history());
                                 match comparison_result {
                                     VersionComparisonResult::Matching => { tracing::warn!("Bad interaction: {}", response.com_details()); },
 
@@ -366,7 +365,7 @@ pub mod ClientController {
 
 
 
-pub mod ServerController {
+pub mod server_controller {
     use axum::{Json, Router, extract::{DefaultBodyLimit, Request, State}, middleware::{self, Next}, response::{IntoResponse, Response}, routing::post};
     use axum::http::header;
     use reqwest::StatusCode;
@@ -385,7 +384,7 @@ pub mod ServerController {
     }
 
     pub async fn create_listener(port: &str) -> TcpListener {
-        TcpListener::bind(&format!("0.0.0.0:{}", port))
+        TcpListener::bind(&format!("0.0.0.0:{port}"))
             .await
             .expect("Fatal error! - ServerController::create_listener()")
     }
@@ -437,7 +436,7 @@ pub mod ServerController {
             ClientRequest::Ping => {
                 let response = ServerResponse::Pong;
                 tracing::info!("Replying: {}", response.com_details());
-                return Json(response)
+                Json(response)
             },
 
             ClientRequest::Perform { action, starting_client_revision, resulting_client_revision } => {
@@ -482,7 +481,7 @@ pub mod ServerController {
                     // returning a success
                     let response = ServerResponse::Approve;
                     tracing::info!("Replying: {}", response.com_details());
-                    return Json(response)
+                    Json(response)
                 }
 
                 // the client and server versions do not match
@@ -490,7 +489,7 @@ pub mod ServerController {
                     tracing::warn!("Versions do not match!");
                     let response = ServerResponse::SendLastRevision { server_revision: bank.get_last_revision(), context: Context::RevisionMismatch };
                     tracing::info!("Replying: {}", response.com_details());
-                    return Json(response)
+                    Json(response)
                 }
             },
 
@@ -522,13 +521,13 @@ pub mod ServerController {
                 tracing::info!("Saved.");
                 let response = ServerResponse::Approve;
                 tracing::info!("Replying: {}", response.com_details());
-                return Json(response)
+                Json(response)
             },
 
             ClientRequest::RequestLastRevision { context } => {
                 let response = ServerResponse::SendLastRevision { server_revision: bank.get_last_revision(), context };
                 tracing::info!("Replying: {}", response.com_details());
-                return Json(response)
+                Json(response)
             },
 
             ClientRequest::RequestData { context } => {
@@ -537,7 +536,7 @@ pub mod ServerController {
                 let currency_exchange = bank.currency_exchange.clone();
                 let response = ServerResponse::SendData { ledger, tag_registry, currency_exchange, context };
                 tracing::info!("Replying: {}", response.com_details());
-                return Json(response)
+                Json(response)
             },
         }
     }

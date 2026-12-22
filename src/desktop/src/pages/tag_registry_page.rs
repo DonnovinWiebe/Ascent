@@ -9,7 +9,7 @@ use crate::application::state::TagRegistrationSlipState;
 use iced_font_awesome::fa_icon_solid as icon;
 use crate::application::signal::{Signal, TagRegistrySignal};
 use crate::pages::transactions_page::tag_panel;
-use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, header, navigation_panel, panel, panel_button, spacer, ui_string};
+use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, navigation_panel, panel, panel_button, spacer, ui_string};
 use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 
 /// The page used for managing the persistent coloring of `Tag`s.

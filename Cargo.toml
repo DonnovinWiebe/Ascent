@@ -24,3 +24,7 @@ axum = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tower-http = { version = "0.6", features = ["trace"] }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+match_same_arms = "allow"

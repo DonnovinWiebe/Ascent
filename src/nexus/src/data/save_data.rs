@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use crate::{crypto::bit_wallet::BitWallet, data::{paths::path_to_file, tooling::Platforms}, standard::{bank::{CurrencyExchange, ExchangeRate, TagRegistry}, parse::FlowTypes, transaction::{Tag, Transaction}}};
+use crate::{data::{tooling::Platforms}, standard::{bank::{CurrencyExchange, ExchangeRate, TagRegistry}, parse::FlowTypes, transaction::{Tag, Transaction}}};
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use schrod::Schrod::Pass;

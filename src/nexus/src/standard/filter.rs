@@ -124,7 +124,6 @@ impl Filter {
     }
     
     /// Filters the source list based on the current filters.
-    #[must_use]
     #[allow(clippy::too_many_lines)] // this holds the main filtering logic for what transactions are displayed at any given time, and is going to be large
     pub fn filter(&mut self, transactions: &[Transaction]) {
         // clears the collection before adding new transactions
@@ -134,7 +133,7 @@ impl Filter {
         match self.mode {
             FilterModes::Or => self.filter_or(transactions),
             FilterModes::And => self.filter_and(transactions),
-        };
+        }
     }
 
     fn filter_or(&mut self, transactions: &[Transaction]) {

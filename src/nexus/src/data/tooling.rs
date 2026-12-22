@@ -88,10 +88,10 @@ pub mod transaction_parts_serde {
     /// # Errors
     ///
     /// Returns an error if serialization fails.
-    pub fn serialize<S: Serializer>(value: &Value, date: &Date, description: &String, tags: &Vec<Tag>, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(value: &Value, date: &Date, description: &str, tags: &[Tag], s: S) -> Result<S::Ok, S::Error> {
         let amount = *value.amount();
         let currency_string = value.currency().iso_alpha_code.to_string();
-        let middle = PartsMiddle { amount, currency_string, date: date.clone(), description: description.clone(), tags: tags.clone() };
+        let middle = PartsMiddle { amount, currency_string, date: *date, description: description.to_owned(), tags: tags.to_owned() };
         middle.serialize(s)
     }
 
@@ -130,10 +130,10 @@ pub mod id_transaction_parts_serde {
     /// # Errors
     ///
     /// Returns an error if serialization fails.
-    pub fn serialize<S: Serializer>(id: &Uuid, value: &Value, date: &Date, description: &String, tags: &Vec<Tag>, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(id: &Uuid, value: &Value, date: &Date, description: &str, tags: &[Tag], s: S) -> Result<S::Ok, S::Error> {
         let amount = *value.amount();
         let currency_string = value.currency().iso_alpha_code.to_string();
-        let middle = PartsMiddle { id: id.clone(), amount, currency_string, date: date.clone(), description: description.clone(), tags: tags.clone() };
+        let middle = PartsMiddle { id: *id, amount, currency_string, date: *date, description: description.to_owned(), tags: tags.to_owned() };
         middle.serialize(s)
     }
 
@@ -141,6 +141,7 @@ pub mod id_transaction_parts_serde {
     /// # Errors
     ///
     /// Returns an error if serialization fails.
+    #[allow(clippy::type_complexity)] // this is the simplest data return type
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<(Uuid, Value, Date, String, Vec<Tag>), D::Error> {
         let middle = PartsMiddle::deserialize(d)?;
         let currency = iso::find(&middle.currency_string)

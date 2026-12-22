@@ -536,7 +536,9 @@ impl TrendParse {
 
         // gets the rgba data
         drop(base);
-        let rgba_data: Vec<u8> = buffer.chunks_exact(3)
+        let rgba_data: Vec<u8> = buffer
+            .as_chunks::<3>().0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2], 255])
             .collect();
 

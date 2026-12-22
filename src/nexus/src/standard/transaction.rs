@@ -538,16 +538,12 @@ impl Date {
     #[must_use]
     pub fn get_days_between(&self, other: Date) -> usize {
         // the date info
-        let earlier;
-        let later;
-        if self.as_value() > other.as_value() {
-            later = *self;
-            earlier = other;
+        let (earlier, later) = if self.as_value() > other.as_value() {
+            (other, *self)
         }
         else {
-            later = other;
-            earlier = *self;
-        }
+            (*self, other)
+        };
 
         // same year and month
         if earlier.year == later.year && earlier.month == later.month {

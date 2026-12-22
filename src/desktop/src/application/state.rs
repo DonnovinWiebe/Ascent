@@ -23,6 +23,7 @@ pub enum ConnectionState {
 
 // App related states
 /// Manages the overall state for `App`-related information.
+#[allow(clippy::struct_excessive_bools)]
 pub struct AppState {
     /// The material theme.
     /// This controls how the `App` looks.
@@ -321,6 +322,7 @@ impl SaveState {
 
 
 /// Manages settings related information for the `App`.
+#[allow(clippy::struct_field_names)]
 pub struct SettingsState {
     /// Tracks the user input for setting a new main `Currency`.
     new_main_currency_string: String,

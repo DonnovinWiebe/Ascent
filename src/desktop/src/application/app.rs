@@ -3,24 +3,20 @@ use iced::widget::operation::{focus_next, focus_previous};
 use iced::widget::stack;
 use iced::{Element, Event, Subscription, Task, Theme, event, keyboard};
 use iced::widget::text_editor::Content;
-use materialui::components::TextSizes::Interactable;
 use materialui::materials::MaterialThemes;
 use nexus::data::paths;
 use nexus::data::tooling::Platforms;
-use nexus::standard::sync::{Client, ClientController, ClientRequest, ComPrint, DEFAULT_ROUTE, Interaction};
+use nexus::standard::sync::{Client, client_controller, ClientRequest, ComPrint, DEFAULT_ROUTE};
 use nexus::standard::version_control::MergeResolutionBuilder;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::FromPrimitive;
 use nexus::crypto::bit_bank::BitBank;
-use uuid::Uuid;
-//use crate::pages::bit_wallet_management_pages::{add_bit_wallet_page, edit_bit_wallet_page};
-//use crate::pages::bit_wallets_page::bit_wallets_page;
-use crate::application::signal::{AddBitWalletSignal, AddTransactionSignal, BitWalletsPageSignal, EditBitWalletSignal, EditTransactionSignal, FilterSignal, GeneralSignal, KeybindSignal, MergeConflictSignal, SaveDataSignal, SettingsSignal, Signal, TagRegistrySignal, TransactionsPageSignal, TrendsSignal};
+use crate::application::signal::{AddTransactionSignal, EditTransactionSignal, FilterSignal, GeneralSignal, KeybindSignal, MergeConflictSignal, SaveDataSignal, SettingsSignal, Signal, TagRegistrySignal, TransactionsPageSignal, TrendsSignal};
 use crate::application::state::{AppState, BankState, BitWalletState, ConnectionState, FilterState, RingChartsState, SaveState, SettingsState, TagRegistrationSlipStateManager, TransactionState, TrendsState};
 use crate::pages::confirm_import_page::confirm_import_page;
 use crate::pages::confirm_legacy_import_page::confirm_legacy_import_page;
 use crate::pages::help_page::{help_button, help_page};
-use crate::pages::merge_conflict_page::{self, build_resolution_button, merge_conflict_page};
+use crate::pages::merge_conflict_page::{build_resolution_button, merge_conflict_page};
 use crate::pages::minor_errors_page::minor_errors_page;
 use crate::pages::settings_page::settings_page;
 use crate::pages::sync_page::{go_back_to_settings_button, sync_page};
@@ -31,7 +27,7 @@ use crate::pages::critical_errors_page::critical_errors_page;
 use crate::pages::trends_page::trends_page;
 use crate::pages::warnings_page::{warning_flag_button, warnings_page};
 use crate::ui::sync_ui::server_notification;
-use materialui::components::{DatePickerModes, PageProvider, ThemeProvider, header, navigation_panel, page_pointer};
+use materialui::components::{DatePickerModes, PageProvider, ThemeProvider, header, page_pointer};
 use nexus::standard::bank::{Bank, CurrencyExchange, Filters, TagRegistry};
 use nexus::standard::parse::CashFlow;
 use crate::ui::ring_parse::{FlowDirections, RingParse};
@@ -688,7 +684,7 @@ impl App {
             }
 
             GeneralSignal::ParseServerInteraction(interaction) => {
-                ClientController::handle_interaction(self, interaction);
+                client_controller::handle_interaction(self, interaction);
 
                 if let Some(new_request) = self.app_state.get_next_request() { self.send_request_task(new_request) }
                 else { Task::none() }
@@ -701,6 +697,11 @@ impl App {
             
             GeneralSignal::FinishedUpdatingCurrencyExchange(updated_currency_exchange, refresh_result) => {
                 // this only derives data from previously synched user data, so there is no need for syncing
+                if refresh_result.is_fail() {
+                    self.app_state.pass_error(&refresh_result);
+                    return Task::none()
+                }
+                
                 let action = BankAction::SetRefreshedCurrencyExchange { refreshed_currency_exchange: updated_currency_exchange };
                 let result = self.bank.perform(action.clone(), None);
                 if result.is_fail() { self.app_state.pass_error(&result); }
@@ -1905,9 +1906,15 @@ impl App {
                 self.save_state.update_saved_successfully(saved_successfully);
                 Task::none()
             }
-            
+
+            // todo: I do not think this is ever called
             SaveDataSignal::FinishedSavingSyncData(sync_data_save_result) => {
-                todo!();
+                let mut saved_successfully = true;
+                
+                if let Fail(_) = sync_data_save_result { saved_successfully = false; self.app_state.pass_error(&sync_data_save_result); }
+                
+                self.save_state.update_saved_successfully(saved_successfully);
+                Task::none()
             }
             
             SaveDataSignal::OpenImportFilePicker => {
@@ -2196,6 +2203,7 @@ impl App {
         
         // runs the normal pages system if there are no critical errors
         // gets the additional content for the page header depending on the page
+        #[allow(clippy::match_same_arms)]
         let header_content = match self.app_state.page() {
             Pages::Transactions => { vec![warning_flag_button(self), server_notification(self)] }
             Pages::AddingTransaction => { vec![] }
@@ -2264,7 +2272,7 @@ impl App {
         let token = self.app_state.token();
         
         Task::stream(iced::stream::channel(16, move |mut sender: Sender<Signal>| async move {
-            let interaction = ClientController::send(&format!("{}{}", address, DEFAULT_ROUTE), &token, request).await;
+            let interaction = client_controller::send(&format!("{address}{DEFAULT_ROUTE}"), &token, request).await;
             sender.send(Signal::GeneralSignal(GeneralSignal::ParseServerInteraction(interaction))).await.ok();
         }))
     }

@@ -10,7 +10,7 @@ use crate::data::{save_data::SaveDataType, tooling::Platforms};
 
 // paths
 /// The environment variable that can be used to specify the data directory in the server environment.
-pub const ENV_VAR_DATA_DIRECTORY: &'static str = "ASCENT_DATA_DIR";
+pub const ENV_VAR_DATA_DIRECTORY: &str = "ASCENT_DATA_DIR";
 
 /// Gets the path to a given data file.
 #[must_use]
@@ -27,7 +27,7 @@ pub fn path_to_file(save_data_type: SaveDataType, platform: Platforms) -> Schrod
             }
             
             // returning the file path
-            Pass(join_file(folder_path, save_data_type))
+            Pass(join_file(&folder_path, save_data_type))
         }
         
         Platforms::Desktop => {
@@ -97,7 +97,7 @@ pub fn path_to_file(save_data_type: SaveDataType, platform: Platforms) -> Schrod
             }
             
             // returning the file path
-            Pass(join_file(folder_path, save_data_type))
+            Pass(join_file(&folder_path, save_data_type))
         }
         
         Platforms::Mobile => {
@@ -117,7 +117,7 @@ pub fn does_file_exist(save_data_type: SaveDataType, platform: Platforms) -> boo
 
 /// Joins the right filename to a folder `Path` depending on the `SaveDataType`.
 #[must_use]
-fn join_file(folder_path: PathBuf, file: SaveDataType) -> PathBuf {
+fn join_file(folder_path: &PathBuf, file: SaveDataType) -> PathBuf {
     match file {
         SaveDataType::Preferences => { folder_path.join("preferences.json") },
         SaveDataType::BankData => { folder_path.join("bank_data.json") },

@@ -8,7 +8,7 @@ use crate::application::app::{App, Pages};
 use crate::application::signal::GeneralSignal;
 use crate::application::signal::Signal;
 use crate::application::warnings::Warnings;
-use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, header, panel, panel_button, spacer, ui_string};
+use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string};
 use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 use iced_font_awesome::fa_icon_solid as icon;
 

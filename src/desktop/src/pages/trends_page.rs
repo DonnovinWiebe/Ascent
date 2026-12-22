@@ -12,7 +12,7 @@ use crate::application::signal::TrendsSignal;
 use crate::ui::trend_parse::Intervals;
 use iced_font_awesome::fa_icon_solid as icon;
 use crate::application::signal::Signal;
-use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, header, navigation_panel, panel, panel_button, spacer, ui_string};
+use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, navigation_panel, panel, panel_button, spacer, ui_string};
 use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 use nexus::standard::transaction::Tag;
 use schrod::Schrod::{Fail, Pass};

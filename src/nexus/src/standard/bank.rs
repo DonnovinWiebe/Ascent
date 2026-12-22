@@ -11,12 +11,11 @@ use crate::standard::sync::ComPrint;
 use crate::standard::version_control::MergeResolution;
 use materialui::materials::MaterialColors;
 use uuid::Uuid;
-use crate::data::save_data::Action;
 use crate::standard::filter::Filter;
 use crate::standard::parse::FlowTypes;
 use crate::standard::transaction::{Date, Months, Tag, Transaction, Value};
 use schrod::Schrod;
-use schrod::Schrod::{Pass, Fail};
+use schrod::Schrod::{Pass};
 
 /// An enumeration of the available `Filter`s.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -93,22 +92,22 @@ pub enum BankAction {
 impl ComPrint for BankAction {
     fn com_type(&self) -> String {
         match self {
-            BankAction::AddTransaction { new_transaction } => "[Add transaction]".to_string(),
-            BankAction::AddTransactionFromParts { value, date, description, tags } => "[Add transaction from parts]".to_string(),
-            BankAction::AddTransactionFromRawParts { value_string, currency_string, date, description, tags } => "[Add transaction from raw parts]".to_string(),
-            BankAction::EditTransaction { new_and_improved_transaction } => "[Edit transaction]".to_string(),
-            BankAction::EditTransactionFromParts { transaction_id, value, date, description, tags } => "[Edit transaction from parts]".to_string(),
-            BankAction::EditTransactionFromRawParts { transaction_id, value_string, currency_string, date, description, tags } => "[Edit transaction from raw parts]".to_string(),
-            BankAction::RemoveTransaction { transaction_id } => "[Remove transaction]".to_string(),
-            BankAction::SetMainCurrency { new_main_currency_string } => "[Set main currency]".to_string(),
-            BankAction::SetTimePrice { new_time_price_string } => "[Set time price]".to_string(),
-            BankAction::SetFlowType { new_flow_type } => "[Set flow type]".to_string(),
-            BankAction::SetExchangeRate { from, to, rate } => "[Set exchange rate]".to_string(),
-            BankAction::SetRefreshedCurrencyExchange { refreshed_currency_exchange } => "[Set refreshed currency exchange]".to_string(),
-            BankAction::SetTagRegistration { reference_tag, color } => "[Set tag registration]".to_string(),
-            BankAction::ChangeTagRegistration { old_reference_tag, new_reference_tag } => "[Change tag registration]".to_string(),
-            BankAction::RemoveTagRegistration { reference_tag } => "[Remove tag registration]".to_string(),
-            BankAction::SetUpdatedTagRegistry { updated_tag_registry } => "[Set updated tag registration]".to_string(),
+            BankAction::AddTransaction { .. } => "[Add transaction]".to_string(),
+            BankAction::AddTransactionFromParts { .. } => "[Add transaction from parts]".to_string(),
+            BankAction::AddTransactionFromRawParts { .. } => "[Add transaction from raw parts]".to_string(),
+            BankAction::EditTransaction { .. } => "[Edit transaction]".to_string(),
+            BankAction::EditTransactionFromParts { .. } => "[Edit transaction from parts]".to_string(),
+            BankAction::EditTransactionFromRawParts { .. } => "[Edit transaction from raw parts]".to_string(),
+            BankAction::RemoveTransaction { .. } => "[Remove transaction]".to_string(),
+            BankAction::SetMainCurrency { .. } => "[Set main currency]".to_string(),
+            BankAction::SetTimePrice { .. } => "[Set time price]".to_string(),
+            BankAction::SetFlowType { .. } => "[Set flow type]".to_string(),
+            BankAction::SetExchangeRate { .. } => "[Set exchange rate]".to_string(),
+            BankAction::SetRefreshedCurrencyExchange { .. } => "[Set refreshed currency exchange]".to_string(),
+            BankAction::SetTagRegistration { .. } => "[Set tag registration]".to_string(),
+            BankAction::ChangeTagRegistration { .. } => "[Change tag registration]".to_string(),
+            BankAction::RemoveTagRegistration { .. } => "[Remove tag registration]".to_string(),
+            BankAction::SetUpdatedTagRegistry { .. } => "[Set updated tag registration]".to_string(),
         }
     }
 
@@ -187,6 +186,7 @@ impl Bank {
     /// `perform()` also takes an optional `new_version` parameter that can be used when the resulting new revision
     /// already has an assigned version.
     #[must_use]
+    #[allow(clippy::too_many_lines)] // this is inherently a large function by design
     pub fn perform(&mut self, action: BankAction, new_version: Option<Uuid>) -> Schrod<()> {
         let mut bump_version = true;
         let result = match action {
@@ -389,7 +389,7 @@ impl Bank {
     /// There should always be at least one revision.
     #[must_use]
     pub fn get_last_revision(&self) -> Uuid {
-        if self.history.is_empty() { panic!("The bank has no revision history! A simple restart will fix this...") }
+        assert!(!self.history.is_empty(), "The bank has no revision history! A simple restart will fix this...");
         self.history[self.history.len() - 1]
     }
 
@@ -397,7 +397,7 @@ impl Bank {
     /// Returns the last revision if there is only one.
     #[must_use]
     pub fn get_previous_revision(&self) -> Uuid {
-        if self.history.is_empty() { panic!("The bank has no revision history! A simple restart will fix this...") }
+        assert!(!self.history.is_empty(), "The bank has no revision history! A simple restart will fix this...");
         if self.history.len() <= 1 { return self.get_last_revision() }
         self.history[self.history.len() - 2]
     }
@@ -519,7 +519,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.toggle_mode(&self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.toggle_mode(&self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.toggle_mode(&self.ledger),
-        };
+        }
     }
     
     /// Sets the year of the given `Filter`.
@@ -528,7 +528,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.set_year(year, &self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.set_year(year, &self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.set_year(year, &self.ledger),
-        };
+        }
     }
     
     /// Clears the year of the given `Filter`.
@@ -537,7 +537,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.clear_year(&self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.clear_year(&self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.clear_year(&self.ledger),
-        };
+        }
     }
     
     /// Sets the `Month` of the given `Filter`.
@@ -546,7 +546,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.set_month(month, &self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.set_month(month, &self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.set_month(month, &self.ledger),
-        };
+        }
     }
     
     /// Clears the `Month` of the given `Filter`.
@@ -555,7 +555,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.clear_month(&self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.clear_month(&self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.clear_month(&self.ledger),
-        };
+        }
     }
     
     /// Adds a given `Tag` to the given `Filter`.
@@ -564,7 +564,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.add_tag(tag, &self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.add_tag(tag, &self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.add_tag(tag, &self.ledger),
-        };
+        }
     }
     
     /// Removes a given `Tag` from the given `Filter`.
@@ -573,7 +573,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.remove_tag(tag, &self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.remove_tag(tag, &self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.remove_tag(tag, &self.ledger),
-        };
+        }
     }
     
     /// Clears all `Tag`s in the given `Filter`.
@@ -582,7 +582,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.clear_tags(&self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.clear_tags(&self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.clear_tags(&self.ledger),
-        };
+        }
     }
     
     /// Checks if the given `Tag` is filtered by the given `Filter`.
@@ -601,7 +601,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.add_search_term(term, &self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.add_search_term(term, &self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.add_search_term(term, &self.ledger),
-        };
+        }
     }
     
     /// Removes a given search term of the given `Filter`.
@@ -610,7 +610,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.remove_search_term(term, &self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.remove_search_term(term, &self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.remove_search_term(term, &self.ledger),
-        };
+        }
     }
     
     /// Clears all search terms of the given `Filter`.
@@ -619,7 +619,7 @@ impl Bank {
             Filters::Primary => self.primary_filter.clear_search_terms(&self.ledger),
             Filters::DeepDive1 => self.deep_dive_1_filter.clear_search_terms(&self.ledger),
             Filters::DeepDive2 => self.deep_dive_2_filter.clear_search_terms(&self.ledger),
-        };
+        }
     }
 
     /// Makes sure that all filtered `Tag`s exist.

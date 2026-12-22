@@ -25,6 +25,7 @@ pub fn load_bank() -> Schrod<Bank> {
     let tag_registry;
     match bank_save_data_result {
         Pass(bank_data) => {
+            #[allow(clippy::single_match_else)]
             match bank_data {
                 SaveData::BankData { history: loaded_history, transactions: loaded_transactions, currency_exchange: loaded_currency_exchange, tag_registry: loaded_tag_registry } => {
                     history = loaded_history;

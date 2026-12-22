@@ -1,4 +1,4 @@
-use iced::{Element, widget::row, Center, Fill};
+use iced::{Element, widget::row, Center};
 use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
 use crate::application::{app::{App, Pages}, signal::{GeneralSignal, Signal}, state::ConnectionState};
 use iced_font_awesome::fa_icon_solid as icon;
@@ -107,6 +107,7 @@ fn server_out_of_sync_notification<'a>(
 pub fn long_server_notification<'a>(
     app: &'a App,
 ) -> Element<'a, Signal> {
+    #[allow(clippy::match_same_arms)]
     let color = match app.get_app_state().connection_state() {
         ConnectionState::None => { MaterialColors::Card }
         ConnectionState::Good => { MaterialColors::success() }

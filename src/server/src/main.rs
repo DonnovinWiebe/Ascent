@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use nexus::standard::{bank::Bank, sync::ServerController};
+use nexus::standard::{bank::Bank, sync::server_controller};
 use schrod::Schrod::{Fail, Pass};
 use tokio::sync::Mutex;
 use tracing_subscriber::EnvFilter;
@@ -35,8 +35,8 @@ async fn main() {
     
     // setting up network listening
     let port = "3587";
-    let listener = ServerController::create_listener(port).await;
-    let router = ServerController::create_router(Arc::new(Mutex::new(bank)), token);
+    let listener = server_controller::create_listener(port).await;
+    let router = server_controller::create_router(Arc::new(Mutex::new(bank)), token);
 
     // serving
     tracing::info!("Serving on internal port: {}", port);

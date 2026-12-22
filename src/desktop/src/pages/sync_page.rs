@@ -6,14 +6,11 @@ use iced::widget::column;
 use iced::widget::row;
 use iced::widget::scrollable::{Direction, Scrollbar};
 use crate::application::app::{App, Pages};
-use crate::application::signal::{GeneralSignal, SaveDataSignal, SettingsSignal, Signal};
+use crate::application::signal::{GeneralSignal, SettingsSignal, Signal};
 use crate::pages::settings_page::setting_heading;
 use crate::ui::sync_ui::long_server_notification;
-use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, ThemeProvider, Widths, header, navigation_panel, panel, panel_button, panel_text_input, spacer, ui_string};
-use materialui::materials::{MaterialThemes, Depths, MaterialColors, MaterialStyle, Materials};
-use nexus::standard::bank::{CurrencyExchange, ExchangeRate, ExchangeRateStatus};
-use nexus::standard::parse::FlowTypes;
-use nexus::standard::transaction::Transaction;
+use materialui::components::{ButtonShapes, Orientations, Spacing, TextSizes, ThemeProvider, Widths, navigation_panel, panel_button, panel_text_input, spacer, ui_string};
+use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 
 /// The page used to display sync related settings for the `App`.
 #[must_use]
@@ -45,11 +42,11 @@ fn parameters_list<'a>(
             
             spacer(Orientations::Vertical, Spacing::Small),
             setting_heading(app, "Server Address".to_string()),
-            update_address_field(app, app.get_app_state().server_address()),
+            update_address_field(app, &app.get_app_state().server_address()),
             
             spacer(Orientations::Vertical, Spacing::Small),
             setting_heading(app, "Access Token".to_string()),
-            update_token_field(app, app.get_app_state().new_token_string()),
+            update_token_field(app, &app.get_app_state().new_token_string()),
             
             // trailing space
             spacer(Orientations::Vertical, Spacing::Large),
@@ -98,7 +95,7 @@ pub fn go_back_to_settings_button<'a>(
         .spacing(Spacing::Small.size()),
         Signal::GeneralSignal(GeneralSignal::ChangePageTo(Pages::Settings)),
         true,
-    ).into()
+    )
 }
 
 /// The developer mode toggle button.
@@ -133,7 +130,7 @@ fn toggle_sync_button<'a>(
 #[must_use]
 fn update_address_field<'a>(
     app: &'a App,
-    address: String,
+    address: &str,
 ) -> Element<'a, Signal> {
     let on_change = |new_address: String| Signal::SettingsSignal(SettingsSignal::UpdateSyncServerAddress(new_address));
     
@@ -146,7 +143,7 @@ fn update_address_field<'a>(
         },
         Widths::MediumField,
         "Only use safe connections!",
-        &address,
+        address,
         on_change,
         None,
         true,
@@ -157,7 +154,7 @@ fn update_address_field<'a>(
 #[must_use]
 fn update_token_field<'a>(
     app: &'a App,
-    new_token_string: String,
+    new_token_string: &str,
 ) -> Element<'a, Signal> {
     let on_change = |new_token_string: String| Signal::SettingsSignal(SettingsSignal::UpdateNewTokenString(new_token_string));
     let on_submit_option = Some(Signal::SettingsSignal(SettingsSignal::UpdateToken));
@@ -171,7 +168,7 @@ fn update_token_field<'a>(
         },
         Widths::MediumField,
         "New Token",
-        &new_token_string,
+        new_token_string,
         on_change,
         on_submit_option,
         true,
