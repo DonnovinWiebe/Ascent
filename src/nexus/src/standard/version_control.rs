@@ -193,6 +193,8 @@ impl MergeResolutionBuilder {
 
         // checking each transaction in the client ledger
         for client_transaction in client_ledger {
+            // tacks if this transaction was added
+            let mut added = false;
             // each transaction in the client ledger is compared against each transaction
             // in the server ledger until either a match or duplicate is found
             for i in 0..server_ledger.len() {
@@ -201,20 +203,24 @@ impl MergeResolutionBuilder {
                         let qt = QuantumTransaction::new(vec![client_transaction.clone()], TransactionComparisonResult::Match);
                         quantum_transactions.push(qt);
                         server_ledger.remove(i);
+                        added = true;
                         break;
                     },
                     TransactionComparisonResult::Duplicate => {
                         let qt = QuantumTransaction::new(vec![client_transaction.clone(), server_ledger.remove(i)], TransactionComparisonResult::Duplicate);
                         quantum_transactions.push(qt);
+                        added = true;
                         break;
                     },
                     _ => {},
                 };
             };
             // if no matches or duplicates were found, the transaction is guaranteed to be unique
-            let qt = QuantumTransaction::new(vec![client_transaction.clone()], TransactionComparisonResult::Unique);
-            quantum_transactions.push(qt);
-
+            if !added {
+                let qt = QuantumTransaction::new(vec![client_transaction.clone()], TransactionComparisonResult::Unique);
+                quantum_transactions.push(qt);
+            }
+            
             // The use of clone() throughout this section is safe because the client ledger is only passed
             // through one time.
         }

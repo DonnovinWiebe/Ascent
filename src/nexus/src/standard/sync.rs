@@ -367,7 +367,7 @@ pub mod ClientController {
 
 
 pub mod ServerController {
-    use axum::{Json, Router, extract::{Request, State}, middleware::{self, Next}, response::{IntoResponse, Response}, routing::post};
+    use axum::{Json, Router, extract::{DefaultBodyLimit, Request, State}, middleware::{self, Next}, response::{IntoResponse, Response}, routing::post};
     use axum::http::header;
     use reqwest::StatusCode;
     use tokio::net::TcpListener;
@@ -377,6 +377,7 @@ pub mod ServerController {
     pub fn create_router(bank: BankInstance, token: String) -> Router {
         Router::new()
             .route(DEFAULT_ROUTE, post(handle_request))
+            .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
             .layer(middleware::from_fn_with_state(token, require_token))
             .layer(middleware::from_fn(check_protocol))
             .layer(TraceLayer::new_for_http())

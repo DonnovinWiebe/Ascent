@@ -194,6 +194,9 @@ impl Client for App {
     }
     
     fn log_start_merge_conflict(&mut self, server_ledger: Vec<Transaction>, server_tag_registry: TagRegistry, server_currency_exchange: CurrencyExchange) {
+        // exits early if there is already a merge conflict in progress
+        if self.app_state.merge_resolution_builder().is_some() { return; }
+        
         let merge_resolution_builder = MergeResolutionBuilder::new(
             self.bank.get_ledger_copy(),
             server_ledger,
@@ -204,6 +207,7 @@ impl Client for App {
         );
 
         self.app_state.update_merge_resolution_bulder(Some(merge_resolution_builder));
+        self.app_state.update_page(Pages::MergeConflictPage);
     }
 }
 impl App {
@@ -696,14 +700,21 @@ impl App {
             }
             
             GeneralSignal::FinishedUpdatingCurrencyExchange(updated_currency_exchange, refresh_result) => {
-                let refresh_result = self.bank.perform(BankAction::SetRefreshedCurrencyExchange { refreshed_currency_exchange: updated_currency_exchange }, None);
-                if refresh_result.is_fail() { self.app_state.pass_error(&refresh_result); }
+                // this only derives data from previously synched user data, so there is no need for syncing
+                let action = BankAction::SetRefreshedCurrencyExchange { refreshed_currency_exchange: updated_currency_exchange };
+                let result = self.bank.perform(action.clone(), None);
+                if result.is_fail() { self.app_state.pass_error(&result); }
                 Task::none()
             }
             
             GeneralSignal::FinishedUpdatingTagRegistry(updated_tag_registry) => {
-                let update_result = self.bank.perform(BankAction::SetUpdatedTagRegistry { updated_tag_registry }, None);
-                if update_result.is_fail() { self.app_state.pass_error(&update_result); }
+                // this only derives data from previously synched user data, so there is no need for syncing
+                let action = BankAction::SetUpdatedTagRegistry { updated_tag_registry };
+                let result = self.bank.perform(action.clone(), None);
+                if result.is_fail() {
+                    self.app_state.pass_error(&result);
+                    return Task::none()
+                }
                 let tags = self.bank.get_tags();
                 self.tag_registry_slip_state_manager = TagRegistrationSlipStateManager::new(tags);
                 Task::none()
@@ -2114,9 +2125,6 @@ impl App {
         if !self.save_state.saved_successfully() || !self.save_state.loaded_successfully() {
             return Task::none();
         }
-
-        // goes to the merge conflict page if it has been flagged
-        if self.app_state.merge_resolution_builder().is_some() { self.app_state.update_page(Pages::MergeConflictPage); }
     
         // if the app loaded successfully, the app runs as normal
         match signal {

@@ -188,6 +188,7 @@ impl Bank {
     /// already has an assigned version.
     #[must_use]
     pub fn perform(&mut self, action: BankAction, new_version: Option<Uuid>) -> Schrod<()> {
+        let mut bump_version = true;
         let result = match action {
             // transactions
             BankAction::AddTransaction { new_transaction } => {
@@ -306,8 +307,10 @@ impl Bank {
                 self.currency_exchange.set(&from, &to, rate)
             },
 
+            // this only derives data from previously synched user data, so there is no need for syncing
             BankAction::SetRefreshedCurrencyExchange { refreshed_currency_exchange } => {
                 self.currency_exchange = refreshed_currency_exchange;
+                bump_version = false;
                 Pass(())
             },
 
@@ -327,19 +330,23 @@ impl Bank {
                 self.tag_registry.remove(&reference_tag)
             },
 
+            // this only derives data from previously synched user data, so there is no need for syncing
             BankAction::SetUpdatedTagRegistry { updated_tag_registry } => {
                 self.tag_registry = updated_tag_registry;
+                bump_version = false;
                 Pass(())
             },
         };
 
-        if result.is_pass() { self.update_version(new_version); }
+        if result.is_pass() && bump_version { self.update_version(new_version); }
         result
     }
 
     /// Forces the `Bank` overwrite existing data.
     pub fn force_update(&mut self, resolution: MergeResolution) {
         self.ledger = resolution.new_ledger;
+        self.sort_ledger();
+        self.refilter();
         self.currency_exchange = resolution.new_currency_exchange;
         self.tag_registry = resolution.new_tag_registry;
         self.update_version(Some(resolution.new_version));

@@ -540,7 +540,7 @@ fn exchange_rate_panel<'a>(
 
 /// Holds an individual `ExchangeRate` and allows it to be edited.
 #[must_use]
-pub fn exchange_rate_slip<'a>(
+fn exchange_rate_slip<'a>(
     app: &'a App,
     rate: &'a ExchangeRate,
 ) -> Element<'a, Signal> {
@@ -558,7 +558,7 @@ pub fn exchange_rate_slip<'a>(
 
 /// Displays the status of an `ExchangeRate`.
 #[must_use]
-fn exchange_rate_status_panel<'a>(
+pub fn exchange_rate_status_panel<'a>(
     app: &'a App,
     rate: &'a ExchangeRate,
 ) -> Element<'a, Signal> {
