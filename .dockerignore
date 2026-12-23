@@ -1,0 +1,9 @@
+target
+.git
+/data
+/src/server/data
+**/.DS_Store
+.idea
+.zed
+local_releases
+docker-compose.yml

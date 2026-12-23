@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
-use nexus::standard::{bank::Bank, sync::server_controller};
-use schrod::Schrod::{Fail, Pass};
+use nexus::standard::{sync::server_controller};
 use tokio::sync::Mutex;
 use tracing_subscriber::EnvFilter;
 
@@ -18,27 +17,36 @@ async fn main() {
         .with_env_filter(tracing_filter)
         .init();
     tracing::info!("Initializing server...");
-
-    // loading the bank
-    let bank_result = load_bank();
-    let bank = match bank_result {
-        Pass(bank) => bank,
-        Fail(_) => {
-            tracing::error!("Failed to load Bank!");
-            for er in &bank_result.results() { tracing::error!(er); }
-            Bank::default()
-        },
-    };
     
     // validating the token
     let token = validate_token();
     
     // setting up network listening
-    let port = "3587";
-    let listener = server_controller::create_listener(port).await;
-    let router = server_controller::create_router(Arc::new(Mutex::new(bank)), token);
+    let port = std::env::var("PORT").unwrap_or_else(|_| "3587".to_string());
+    let listener = server_controller::create_listener(&port).await;
+    let router = server_controller::create_router(Arc::new(Mutex::new(load_bank())), token);
 
     // serving
     tracing::info!("Serving on internal port: {}", port);
-    axum::serve(listener, router).await.expect("This should not crash. - main()");
+    axum::serve(listener, router)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .expect("This should not crash. - main()");
+}
+
+/// Shuts down the server gracefully
+async fn shutdown_signal() {
+    let ctrl_c = async { tokio::signal::ctrl_c().await.ok(); };
+
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut signal) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            signal.recv().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! { _ = ctrl_c => {}, _ = terminate => {} }
+    tracing::info!("Shutting down...");
 }

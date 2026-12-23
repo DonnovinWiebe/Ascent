@@ -1,0 +1,11 @@
+services:
+  ascent:
+    build: .
+    image: ghcr.io/donnovinwiebe/ascent-server:latest
+    restart: unless-stopped
+    ports: ["3587:3587"] # change the left side to use a different host port
+    volumes: ["ascent-data:/data"]
+    environment:
+      RUST_LOG: info
+volumes:
+  ascent-data:
