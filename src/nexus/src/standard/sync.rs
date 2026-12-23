@@ -365,6 +365,7 @@ pub mod client_controller {
 
 
 
+/// Defines the functionality needed to run a server.
 pub mod server_controller {
     use axum::{Json, Router, extract::{DefaultBodyLimit, Request, State}, middleware::{self, Next}, response::{IntoResponse, Response}, routing::post};
     use axum::http::header;
@@ -373,6 +374,7 @@ pub mod server_controller {
     use tower_http::trace::TraceLayer;
     use crate::{data::{save_data::{SaveData, SaveDataType}, tooling::Platforms}, standard::sync::{BankInstance, ClientRequest, ComPrint, Context, DEFAULT_ROUTE, SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION, ServerResponse}};
 
+    /// Creates a router object to interact with over a network connection.
     pub fn create_router(bank: BankInstance, token: String) -> Router {
         Router::new()
             .route(DEFAULT_ROUTE, post(handle_request))
@@ -383,12 +385,19 @@ pub mod server_controller {
             .with_state(bank)
     }
 
+    /// Creates a network listener.
+    /// 
+    /// # Panics
+    /// 
+    /// This can panic when encountering a fatal error.
+    #[must_use]
     pub async fn create_listener(port: &str) -> TcpListener {
         TcpListener::bind(&format!("0.0.0.0:{port}"))
             .await
             .expect("Fatal error! - ServerController::create_listener()")
     }
 
+    /// Sets up auth.
     async fn require_token(State(token): State<String>, request: Request, next: Next) -> Result<Response, StatusCode> {
         let provided = request
             .headers()
@@ -404,6 +413,8 @@ pub mod server_controller {
         }
     }
 
+    /// Sets up protocol version validation.
+    #[must_use]
     async fn check_protocol(request: Request, next: Next) -> Response {
         let client_sync_protocol_version = request.headers()
             .get(SYNC_PROTOCOL_HEADER)
@@ -419,7 +430,9 @@ pub mod server_controller {
             (StatusCode::UPGRADE_REQUIRED, [(SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION.to_string())]).into_response()
         }
     }
-    
+
+    /// Normalizes a token to remove strange characters.
+    #[must_use]
     fn normalize_token(dirty_token: &str) -> String {
         dirty_token
             .chars()
@@ -428,6 +441,7 @@ pub mod server_controller {
             .to_uppercase()
     }
 
+    /// Handles a `ClientRequest`.
     pub async fn handle_request(State(bank): State<BankInstance>, Json(request): Json<ClientRequest>) -> Json<ServerResponse> {
         tracing::info!("Received: {}", request.com_details());
         let mut bank = bank.lock().await;

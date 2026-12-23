@@ -57,6 +57,12 @@ pub enum VersionComparisonResult {
 }
 impl VersionComparisonResult {
     /// Compares the last version on the server to the version history on the client and returns the result.
+    /// 
+    /// # Panics
+    /// 
+    /// This panics if the `client_version_history` is empty and the last entry is compared with the server
+    /// version, but this will never happen since this function returns `VersionComparisonResult::Behind`
+    /// by first checking if `client_version_history` is empty.
     #[must_use]
     pub fn compare(server_version: Uuid, client_version_history: &[Uuid]) -> VersionComparisonResult {
         // The client has no history

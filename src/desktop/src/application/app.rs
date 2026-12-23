@@ -209,7 +209,7 @@ impl Client for App {
 impl App {
     // initializing
     /// Creates a new `App`.
-    #[must_use]
+    #[allow(clippy::too_many_lines)]
     pub fn new() -> (App, Task<Signal>) {
         // loading failure tracking
         let mut loaded_successfully = true;
@@ -256,6 +256,7 @@ impl App {
         let server_address;
         match preferences_save_data_result {
             Pass(preferences) => {
+                #[allow(clippy::single_match_else)]
                 match preferences {
                     SaveData::Preferences { theme: loaded_theme, sync: loaded_sync, server_address: loaded_server_address,developer_mode: loaded_developer_mode } => {
                         theme = loaded_theme;
@@ -266,7 +267,7 @@ impl App {
                     _ => {
                         theme = MaterialThemes::Peach;
                         sync = false;
-                        server_address = "".to_string();
+                        server_address = String::new();
                         developer_mode = false;
                     }
                 }
@@ -275,7 +276,7 @@ impl App {
             Fail(_) => {
                 theme = MaterialThemes::Peach;
                 sync = false;
-                server_address = "".to_string();
+                server_address = String::new();
                 developer_mode = false;
             }
         }
@@ -286,11 +287,11 @@ impl App {
             Pass(auth_data) => {
                 match auth_data {
                     SaveData::AuthData { token: loaded_token } => { token = loaded_token; }
-                    _ => { token = "".to_string(); }
+                    _ => { token = String::new(); }
                 }
             }
 
-            Fail(_) => { token = "".to_string(); }
+            Fail(_) => { token = String::new(); }
         }
         
         // loading the bank data
@@ -300,6 +301,7 @@ impl App {
         let tag_registry;
         match bank_save_data_result {
             Pass(bank_data) => {
+                #[allow(clippy::single_match_else)]
                 match bank_data {
                     SaveData::BankData { history: loaded_history, transactions: loaded_transactions, currency_exchange: loaded_currency_exchange, tag_registry: loaded_tag_registry } => {
                         history = loaded_history;
@@ -1403,7 +1405,7 @@ impl App {
                 let result = self.bank.perform(action.clone(), None);
 
                 match result {
-                    Pass(_) => {
+                    Pass(()) => {
                         let starting_client_revision = self.bank.get_previous_revision();
                         let resulting_client_revision = self.bank.get_last_revision();
                         
@@ -1428,7 +1430,7 @@ impl App {
                 let result = self.bank.perform(action.clone(), None);
                 
                 match result {
-                    Pass(_) => {
+                    Pass(()) => {
                         let starting_client_revision = self.bank.get_previous_revision();
                         let resulting_client_revision = self.bank.get_last_revision();
                         
@@ -1684,6 +1686,7 @@ impl App {
     */
     
     /// Processes signals related to settings.
+    #[allow(clippy::too_many_lines)]
     fn process_settings_signal(&mut self, signal: SettingsSignal) -> Task<Signal> {
         match signal {
             SettingsSignal::ChangeTheme(theme) => {
@@ -1715,7 +1718,7 @@ impl App {
                     let set_result = self.bank.perform(action.clone(), None);
 
                     match set_result {
-                        Pass(_) => {
+                        Pass(()) => {
                             let starting_client_revision = self.bank.get_previous_revision();
                             let resulting_client_revision = self.bank.get_last_revision();
                             
@@ -1752,7 +1755,7 @@ impl App {
                     let set_result = self.bank.perform(action.clone(), None);
 
                     match set_result {
-                        Pass(_) => {
+                        Pass(()) => {
                             let starting_client_revision = self.bank.get_previous_revision();
                             let resulting_client_revision = self.bank.get_last_revision();
                             
@@ -1782,7 +1785,7 @@ impl App {
                 let set_result = self.bank.perform(action.clone(), None);
                 
                 match set_result {
-                    Pass(_) => {
+                    Pass(()) => {
                         let starting_client_revision = self.bank.get_previous_revision();
                         let resulting_client_revision = self.bank.get_last_revision();
                         
@@ -1826,7 +1829,7 @@ impl App {
                 let set_result = self.bank.perform(action.clone(), None);
 
                 match set_result {
-                    Pass(_) => {
+                    Pass(()) => {
                         let starting_client_revision = self.bank.get_previous_revision();
                         let resulting_client_revision = self.bank.get_last_revision();
                         
@@ -1853,7 +1856,7 @@ impl App {
                 
                 Task::batch(vec![
                     self.save_preferences_task(),
-                    App::send_request_task(&self, ClientRequest::Ping),
+                    App::send_request_task(self, ClientRequest::Ping),
                     App::flag_finished_interaction_task(),
                 ])
             }
@@ -1862,7 +1865,7 @@ impl App {
                 self.app_state.update_server_address(new_address);
                 Task::batch(vec![
                     self.save_preferences_task(),
-                    App::send_request_task(&self, ClientRequest::Ping),
+                    App::send_request_task(self, ClientRequest::Ping),
                     App::flag_finished_interaction_task(),
                 ])
             }
@@ -1874,11 +1877,11 @@ impl App {
 
             SettingsSignal::UpdateToken => {
                 let token = self.app_state.new_token_string();
-                self.app_state.update_new_token_string("".to_string());
+                self.app_state.update_new_token_string(String::new());
                 self.app_state.update_token(token);
                 Task::batch(vec![
                     self.save_auth_data(),
-                    App::send_request_task(&self, ClientRequest::Ping),
+                    App::send_request_task(self, ClientRequest::Ping),
                     App::flag_finished_interaction_task(),
                 ])
             }
@@ -1951,6 +1954,7 @@ impl App {
             
             SaveDataSignal::ConfirmImport => {
                 if let Some(import_data) = self.save_state.import_data() {
+                    #[allow(clippy::collapsible_match)]
                     match import_data {
                         SaveData::BankData { history, transactions, currency_exchange, tag_registry } => {
                             let mut new_bank = Bank::default();

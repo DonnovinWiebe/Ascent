@@ -387,6 +387,11 @@ impl Bank {
 
     /// Gets the last revision from the `history`.
     /// There should always be at least one revision.
+    /// 
+    /// # Panics
+    /// 
+    /// This can panic if the `Bank`'s `history` is empty, but this should never happen. If by some chance
+    /// this does happen, a simple restart should fix it.
     #[must_use]
     pub fn get_last_revision(&self) -> Uuid {
         assert!(!self.history.is_empty(), "The bank has no revision history! A simple restart will fix this...");
@@ -395,6 +400,11 @@ impl Bank {
 
     /// Gets the second last revision from the `history`.
     /// Returns the last revision if there is only one.
+    /// 
+    /// # Panics
+    /// 
+    /// This can panic if the `Bank`'s `history` is empty, but this should never happen. If by some chance
+    /// this does happen, a simple restart should fix it.
     #[must_use]
     pub fn get_previous_revision(&self) -> Uuid {
         assert!(!self.history.is_empty(), "The bank has no revision history! A simple restart will fix this...");

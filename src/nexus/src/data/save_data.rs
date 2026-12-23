@@ -14,6 +14,7 @@ fn default_false() -> bool { false }
 
 
 /// Enumerates the kinds of `SaveData` so it can be selected without constructing an entire `SaveData` object.
+#[derive(Debug, Clone, Copy)]
 pub enum SaveDataType {
     Preferences,
     BankData,
@@ -61,7 +62,7 @@ impl SaveData {
             SaveDataType::Preferences => SaveData::Preferences {
                 theme: MaterialThemes::default(),
                 sync: false,
-                server_address: "".to_string(),
+                server_address: String::new(),
                 developer_mode: false,
             },
             

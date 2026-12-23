@@ -36,7 +36,7 @@ pub fn validate_token() -> String {
         let auth_data = SaveData::AuthData { token: new_token.clone() };
         let save_result = auth_data.save(SaveDataType::AuthData, Platforms::Server);
         match save_result {
-            Pass(_) => {
+            Pass(()) => {
                 tracing::info!("New token generated: {}", display_token(&new_token));
                 new_token
             }

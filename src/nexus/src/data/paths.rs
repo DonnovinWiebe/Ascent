@@ -2,7 +2,7 @@
 use std::{io::{Error, ErrorKind, Result}, process::Child};
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 use std::process::Command;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use schrod::Schrod::{self, Pass, Fail};
 use crate::data::{save_data::SaveDataType, tooling::Platforms};
 
@@ -42,6 +42,7 @@ pub fn path_to_file(save_data_type: SaveDataType, platform: Platforms) -> Schrod
 
             // gets the folder path
             let mut folder_path = PathBuf::new();
+            #[allow(unused_mut)]
             let mut folder_is_set = false;
             
             // gets the folder path when running as a .app bundle in MacOS
@@ -117,7 +118,7 @@ pub fn does_file_exist(save_data_type: SaveDataType, platform: Platforms) -> boo
 
 /// Joins the right filename to a folder `Path` depending on the `SaveDataType`.
 #[must_use]
-fn join_file(folder_path: &PathBuf, file: SaveDataType) -> PathBuf {
+fn join_file(folder_path: &Path, file: SaveDataType) -> PathBuf {
     match file {
         SaveDataType::Preferences => { folder_path.join("preferences.json") },
         SaveDataType::BankData => { folder_path.join("bank_data.json") },
@@ -147,7 +148,7 @@ pub fn is_running_as_app_bundle(exe_path: &std::path::Path) -> bool {
 pub fn open_data_location_file_explorer(platform: Platforms) -> Schrod<()> {
     match platform {
         Platforms::Server => {
-            return Schrod::new_fail("Cannot open data location on the server.", "paths::open_data_location_window()");
+            Schrod::new_fail("Cannot open data location on the server.", "paths::open_data_location_window()")
         }
         
         Platforms::Desktop => {
@@ -204,7 +205,7 @@ pub fn open_data_location_file_explorer(platform: Platforms) -> Schrod<()> {
         }
         
         Platforms::Mobile => {
-            return Schrod::new_fail("Cannot open data location on mobile.", "paths::open_data_location_window()");
+            Schrod::new_fail("Cannot open data location on mobile.", "paths::open_data_location_window()")
         }
     }
 }

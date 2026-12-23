@@ -1,5 +1,5 @@
 use nexus::{data::{paths, save_data::{SaveData, SaveDataType}, tooling::Platforms}, standard::bank::{Bank, CurrencyExchange, TagRegistry}};
-use schrod::Schrod::{self, Fail, Pass};
+use schrod::Schrod::{Pass};
 
 /// Loads `Bank` `SaveData`.
 #[must_use]
