@@ -1048,8 +1048,6 @@ impl TagRegistry {
 
     /// Removes a `Tag` from the `registry`.
     fn remove(&mut self, reference_tag: &Tag) -> Schrod<()>{
-        self.registry.retain(|reg| &reg.tag != reference_tag);
-        
         for i in 0..self.registry.len() {
             let registration = &mut self.registry[i];
             if &registration.tag == reference_tag {
