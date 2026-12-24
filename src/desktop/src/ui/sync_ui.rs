@@ -4,7 +4,7 @@ use crate::application::{app::{App, Pages}, signal::{GeneralSignal, Signal}, sta
 use iced_font_awesome::fa_icon_solid as icon;
 use beachstone_iced::widgets::{Text, Widget};
 
-/// Holds the notifications for the `App`'s `connection_state`..
+/// Holds the notifications for the `App`'s `connection_state`.
 #[must_use]
 pub fn server_notification<'a>(
     app: &'a App,
