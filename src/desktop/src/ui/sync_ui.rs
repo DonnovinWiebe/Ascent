@@ -1,8 +1,9 @@
+use beachstone_core::materials::{coloring::MaterialColor, material::{Depth, Material}};
 use iced::{Element, widget::row, Center};
-use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
+use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
 use crate::application::{app::{App, Pages}, signal::{GeneralSignal, Signal}, state::ConnectionState};
 use iced_font_awesome::fa_icon_solid as icon;
-use beachstone_iced::widgets::{Text, Widget};
+use beachstone_iced::{components::sizing::{CornerRadius, Height, Padding, TextSize, Width}, widgets::{Panel, Text, Widget}};
 
 /// Holds the notifications for the `App`'s `connection_state`.
 #[must_use]
@@ -110,12 +111,12 @@ pub fn long_server_notification<'a>(
 ) -> Element<'a, Signal> {
     #[allow(clippy::match_same_arms)]
     let color = match app.get_app_state().connection_state() {
-        ConnectionState::None => { MaterialColors::Card }
-        ConnectionState::Good => { MaterialColors::success() }
-        ConnectionState::Error => { MaterialColors::danger() }
-        ConnectionState::Unauthorized => { MaterialColors::danger() }
-        ConnectionState::Incompatible => { MaterialColors::danger() }
-        ConnectionState::OutOfSync => { MaterialColors::warning() }
+        ConnectionState::None => { MaterialColor::Card }
+        ConnectionState::Good => { MaterialColor::success() }
+        ConnectionState::Error => { MaterialColor::danger() }
+        ConnectionState::Unauthorized => { MaterialColor::danger() }
+        ConnectionState::Incompatible => { MaterialColor::danger() }
+        ConnectionState::OutOfSync => { MaterialColor::warning() }
     };
 
     let message = match app.get_app_state().connection_state() {
@@ -126,18 +127,20 @@ pub fn long_server_notification<'a>(
         ConnectionState::Incompatible => { "Client/Server Sync Protocol Version Mismatch! Please update one of them..." }
         ConnectionState::OutOfSync => { "Out of Sync!" }
     };
-    
-    panel(
-        app,
-        MaterialStyle { material: Materials::Plastic, color, depth: Depths::Proud },
-        PanelSize { width: Widths::MediumCard, height: Heights::Shrink },
-        PaddingSizes::Micro,{
+
+    Panel::new()
+        .material(Material::Acrylic)
+        .depth(Depth::Proud)
+        .color(color)
+        .width(Width::MediumCard)
+        .height(Height::Shrink)
+        .internal_padding(Padding::Small)
+        .content(
             row![
                 spacer(Orientations::Horizontal, Spacing::Fill),
                 Text::new(message).build(app),
                 spacer(Orientations::Horizontal, Spacing::Fill),
-            ]
-            .into()
-        }
-    )
+            ].into()
+        )
+        .build(app)
 }
