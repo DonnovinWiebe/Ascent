@@ -1,3 +1,4 @@
+use beachstone_core::materials::coloring::MaterialTheme;
 use iced::{Theme, widget::text_editor::Content};
 use materialui::{components::DatePickerModes, materials::MaterialThemes};
 use nexus::standard::sync::ClientRequest;
@@ -99,7 +100,18 @@ impl AppState {
     // getting
     /// Gets the current `material_theme`.
     #[must_use]
-    pub fn material_theme(&self) -> MaterialThemes { self.material_theme }
+    pub fn material_theme_material_ui(&self) -> MaterialThemes { self.material_theme }
+
+    /// Gets the current `material_theme`.
+    #[must_use]
+    pub fn material_theme_beachstone(&self) -> MaterialTheme {
+        match self.material_theme {
+            MaterialThemes::DarkForest => { MaterialTheme::DarkForest }
+            MaterialThemes::Midnight => { MaterialTheme::Midnight }
+            MaterialThemes::Peach => { MaterialTheme::Peach }
+            MaterialThemes::Sunrise => { MaterialTheme::Sunrise }
+        }
+    }
 
     /// Gets the current `iced_theme`.
     #[must_use]

@@ -2,6 +2,7 @@ use iced::{Element, widget::row, Center};
 use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
 use crate::application::{app::{App, Pages}, signal::{GeneralSignal, Signal}, state::ConnectionState};
 use iced_font_awesome::fa_icon_solid as icon;
+use beachstone_iced::widgets::{Text, Widget};
 
 /// Holds the notifications for the `App`'s `connection_state`..
 #[must_use]
@@ -133,7 +134,7 @@ pub fn long_server_notification<'a>(
         PaddingSizes::Micro,{
             row![
                 spacer(Orientations::Horizontal, Spacing::Fill),
-                ui_string(app, message, TextSizes::Interactable, MaterialColors::StrongText),
+                Text::new(message).build(app),
                 spacer(Orientations::Horizontal, Spacing::Fill),
             ]
             .into()

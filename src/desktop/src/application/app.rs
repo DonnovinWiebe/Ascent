@@ -1,3 +1,4 @@
+use beachstone_core::materials::coloring::MaterialTheme;
 use iced::keyboard::key::Named;
 use iced::widget::operation::{focus_next, focus_previous};
 use iced::widget::stack;
@@ -27,7 +28,7 @@ use crate::pages::critical_errors_page::critical_errors_page;
 use crate::pages::trends_page::trends_page;
 use crate::pages::warnings_page::{warning_flag_button, warnings_page};
 use crate::ui::sync_ui::server_notification;
-use materialui::components::{DatePickerModes, PageProvider, ThemeProvider, header, page_pointer};
+use materialui::components::{DatePickerModes, header, page_pointer};
 use nexus::standard::bank::{Bank, CurrencyExchange, Filters, TagRegistry};
 use nexus::standard::parse::CashFlow;
 use crate::ui::ring_parse::{FlowDirections, RingParse};
@@ -157,13 +158,21 @@ pub struct App {
     new_bit_wallet_state: BitWalletState,
     edit_bit_wallet_state: BitWalletState,
 }
-impl PageProvider for App {
+impl materialui::components::PageProvider for App {
     fn page_name(&self) -> String { self.app_state.page().name() }
     
     fn page_icon(&self) -> String { self.app_state.page().icon_name() }
 }
-impl ThemeProvider for App {
-    fn material_theme(&self) -> MaterialThemes { self.app_state.material_theme() }
+impl materialui::components::ThemeProvider for App {
+    fn material_theme(&self) -> MaterialThemes { self.app_state.material_theme_material_ui() }
+}
+impl beachstone_core::materials::traits::PageProvider for App {
+    fn page_name(&self) -> String { self.app_state.page().name() }
+    
+    fn page_icon(&self) -> String { self.app_state.page().icon_name() }
+}
+impl beachstone_core::materials::traits::ThemeProvider for App {
+    fn material_theme(&self) -> MaterialTheme { self.app_state.material_theme_beachstone() }
 }
 impl Client for App {
     fn bank(&self) -> &Bank { &self.bank }
@@ -2310,7 +2319,7 @@ impl App {
         
         let earning_ring_parse_result = self.ring_chart_state.earning_result().clone();
         let spending_ring_parse_result = self.ring_chart_state.spending_result().clone();
-        let theme = self.app_state.material_theme();
+        let theme = self.app_state.material_theme_material_ui();
         
         Task::stream(iced::stream::channel(16, move |mut sender: Sender<Signal>| async move {
             sender.send(Signal::TransactionsPageSignal(TransactionsPageSignal::StartedRenderingRingCharts)).await.ok();
@@ -2360,7 +2369,7 @@ impl App {
         else {
             let mut trend_parse = self.trends_state.trend_parse_result().clone().wont_fail("This is past an is_fail() guard clause.", "App::update_trend_parse_task()");
             let tag_resistry_copy = self.bank.tag_registry.clone();
-            let theme = self.app_state.material_theme();
+            let theme = self.app_state.material_theme_material_ui();
             
             Task::stream(iced::stream::channel(16, move |mut sender: Sender<Signal>| async move {
                 sender.send(Signal::TrendsSignal(TrendsSignal::StartedRenderingTrendParse)).await.ok();
@@ -2407,7 +2416,7 @@ impl App {
         tracing::info!("Saving preferences...");
         
         let app_data = SaveData::Preferences {
-            theme: self.app_state.material_theme(),
+            theme: self.app_state.material_theme_material_ui(),
             sync: self.app_state.sync(),
             server_address: self.app_state.server_address(),
             developer_mode: self.app_state.developer_mode(),
