@@ -1,5 +1,5 @@
 use iced::{Element, widget::row, Center};
-use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
+use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
 use crate::application::{app::{App, Pages}, signal::{GeneralSignal, Signal}, state::ConnectionState};
 use iced_font_awesome::fa_icon_solid as icon;
 use beachstone_iced::widgets::{Text, Widget};
