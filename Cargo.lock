@@ -494,9 +494,9 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "beachstone-core"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3b6e06ed7a181e541f04f02d5b048f4aa9f7d7c02cfd5e3b469ac5581f38531"
+checksum = "c79ffa5a733d992d2413a943523390471120efb65ad357279bc1809ba10d0e29"
 dependencies = [
  "rand 0.10.2",
  "serde",
@@ -504,12 +504,13 @@ dependencies = [
 
 [[package]]
 name = "beachstone-iced"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eec59f9a5df5b10ee35586c1d3b3e9c9971cc03960978504a20e6485894ce070"
+checksum = "e1fc435bee28f268a4747262d84db61eb91c9fc35a5f7716856ed114ea3a18fb"
 dependencies = [
  "beachstone-core",
  "iced",
+ "iced_font_awesome",
 ]
 
 [[package]]
@@ -2058,11 +2059,12 @@ dependencies = [
 
 [[package]]
 name = "iced_font_awesome"
-version = "0.4.2"
+version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "964e0d089da27a70a30b4e93af6a534327c2c8b530745ff2702b6abf29dc7661"
+checksum = "25cb4a081d1ef0ecdbeb44db774122c7bab58ccfaa5d73e7826e97cdd11d0b4f"
 dependencies = [
- "iced",
+ "iced_core",
+ "iced_graphics",
  "serde",
  "serde_json",
 ]

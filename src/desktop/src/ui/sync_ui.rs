@@ -3,7 +3,7 @@ use iced::{Element, widget::row, Center};
 use materialui::{components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string}, materials::{Depths, MaterialColors, MaterialStyle, Materials}};
 use crate::application::{app::{App, Pages}, signal::{GeneralSignal, Signal}, state::ConnectionState};
 use iced_font_awesome::fa_icon_solid as icon;
-use beachstone_iced::{components::sizing::{CornerRadius, Height, Padding, TextSize, Width}, widgets::{Panel, Text, Widget}};
+use beachstone_iced::{components::sizing::{CornerRadius, Height, Padding, TextSize, Width}, widgets::standard::{Panel, Text, Widget}};
 
 /// Holds the notifications for the `App`'s `connection_state`.
 #[must_use]

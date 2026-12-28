@@ -1,3 +1,9 @@
+use beachstone_iced::components::options::Orientation;
+use beachstone_iced::components::sizing::Height;
+use beachstone_iced::components::sizing::Spacing as Spac; use beachstone_iced::components::sizing::Width;
+// todo CHANGE
+use beachstone_iced::widgets::compound::PanelScroll;
+use beachstone_iced::widgets::standard::Widget;
 use iced::Center;
 use iced::Element;
 use iced::widget::scrollable;
@@ -5,9 +11,11 @@ use iced::widget::column;
 use iced::widget::row;
 use iced::widget::scrollable::{Direction, Scrollbar};
 use iced_font_awesome::fa_icon_solid as icon;
+use nexus::standard::sync::Client;
 use crate::application::app::App;
 use crate::application::signal::FilterSignal;
 use crate::application::signal::Signal;
+use crate::pages::transactions_page::tag_panel;
 use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, panel_text_input, spacer, ui_string};
 use materialui::materials::Depths;
 use materialui::materials::MaterialStyle;
@@ -195,6 +203,19 @@ pub fn filter_tags<'a>(
     app: &'a App,
     filter: Filters,
 ) -> Element<'a, Signal> {
+    PanelScroll::new()
+        .leading_trailing_space(Spac::Small)
+        .cross_leading_trailing_space(Spac::Micro)
+        .content_spacing(Spac::Small)
+        .content(app.bank().get_tags().into_iter().map(|tag| filter_tag_panel(app, &tag, filter)).collect())
+        .orientation(Orientation::Horizontal)
+        .hide_scrollbar(true)
+        .count(2)
+        .panel_width(Width::Fill)
+        .panel_height(Height::MicroCard)
+        .build(app)
+    
+    /*
     panel(
         app,
         MaterialStyle {
@@ -240,6 +261,7 @@ pub fn filter_tags<'a>(
             .into()
         },
     )
+    */
 }
 
 /// A panel for filtering `Transaction`s by `Tag`.
