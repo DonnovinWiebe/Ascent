@@ -37,8 +37,8 @@ schrod.workspace = true
 dirs.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
-beachstone-core = "0.2.0"
-beachstone-iced = "0.2.0"
+beachstone-core = "0.2.1"
+beachstone-iced = "0.2.1"
 
 [build-dependencies]
 winresource = "0.1"

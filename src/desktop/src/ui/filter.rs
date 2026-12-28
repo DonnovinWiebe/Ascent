@@ -205,14 +205,15 @@ pub fn filter_tags<'a>(
 ) -> Element<'a, Signal> {
     PanelScroll::new()
         .leading_trailing_space(Spac::Small)
-        .cross_leading_trailing_space(Spac::Micro)
+        .cross_leading_trailing_space(Spac::Small)
         .content_spacing(Spac::Small)
+        .list_gap(Spac::Nano)
         .content(app.bank().get_tags().into_iter().map(|tag| filter_tag_panel(app, &tag, filter)).collect())
         .orientation(Orientation::Horizontal)
         .hide_scrollbar(true)
         .count(2)
         .panel_width(Width::Fill)
-        .panel_height(Height::MicroCard)
+        .panel_height(Height::Shrink)
         .build(app)
     
     /*

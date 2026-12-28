@@ -494,9 +494,9 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "beachstone-core"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c79ffa5a733d992d2413a943523390471120efb65ad357279bc1809ba10d0e29"
+checksum = "e00dba72e9d0caca5844d6437e27383a42e8b8ce86fada0d6752451968c2fa02"
 dependencies = [
  "rand 0.10.2",
  "serde",
@@ -504,9 +504,9 @@ dependencies = [
 
 [[package]]
 name = "beachstone-iced"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1fc435bee28f268a4747262d84db61eb91c9fc35a5f7716856ed114ea3a18fb"
+checksum = "ea48b1cfa2e4e825276d896ac2c2fe16bb11841acf515608004a04253fd856a1"
 dependencies = [
  "beachstone-core",
  "iced",
