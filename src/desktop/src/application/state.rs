@@ -1,6 +1,6 @@
 use beachstone_core::materials::coloring::MaterialTheme;
+use beachstone_iced::components::options::DatePickerMode;
 use iced::{Theme, widget::text_editor::Content};
-use materialui::{components::DatePickerModes, materials::MaterialThemes};
 use nexus::standard::sync::ClientRequest;
 use nexus::standard::version_control::MergeResolutionBuilder;
 use schrod::Schrod;
@@ -28,7 +28,7 @@ pub enum ConnectionState {
 pub struct AppState {
     /// The material theme.
     /// This controls how the `App` looks.
-    material_theme: MaterialThemes,
+    material_theme: MaterialTheme,
     /// The iced theme.
     /// This is only used by `Iced` in the background.
     iced_theme: Theme,
@@ -68,7 +68,7 @@ impl AppState {
     /// Creates a new `AppState` object.
     #[must_use]
     pub fn new(
-        material_theme: MaterialThemes,
+        material_theme: MaterialTheme,
         iced_theme: Theme,
         sync: bool,
         server_address: String,
@@ -100,16 +100,16 @@ impl AppState {
     // getting
     /// Gets the current `material_theme`.
     #[must_use]
-    pub fn material_theme_material_ui(&self) -> MaterialThemes { self.material_theme }
+    pub fn material_theme_material_ui(&self) -> MaterialTheme { self.material_theme }
 
     /// Gets the current `material_theme`.
     #[must_use]
     pub fn material_theme_beachstone(&self) -> MaterialTheme {
         match self.material_theme {
-            MaterialThemes::DarkForest => { MaterialTheme::DarkForest }
-            MaterialThemes::Midnight => { MaterialTheme::Midnight }
-            MaterialThemes::Peach => { MaterialTheme::Peach }
-            MaterialThemes::Sunrise => { MaterialTheme::Sunrise }
+            MaterialTheme::DarkForest => { MaterialTheme::DarkForest }
+            MaterialTheme::Midnight => { MaterialTheme::Midnight }
+            MaterialTheme::Peach => { MaterialTheme::Peach }
+            MaterialTheme::Sunrise => { MaterialTheme::Sunrise }
         }
     }
 
@@ -188,7 +188,7 @@ impl AppState {
 
     // udpating
     /// Updates the current `material_theme`.
-    pub fn update_material_theme(&mut self, new_material_theme: MaterialThemes) { self.material_theme = new_material_theme; }
+    pub fn update_material_theme(&mut self, new_material_theme: MaterialTheme) { self.material_theme = new_material_theme; }
 
     /// Updates the current `iced_theme`.
     pub fn update_iced_theme(&mut self, new_iced_theme: Theme) { self.iced_theme = new_iced_theme; }
@@ -545,7 +545,7 @@ impl TransactionState {
 /// Tracks all information related to picking a new `Date`.
 pub struct DatePickerState {
     /// The mode of the date picker.
-    mode: DatePickerModes,
+    mode: DatePickerMode,
     /// The current year of the date picker.
     current_year: u32,
     /// The current `Month` of the date picker.
@@ -559,7 +559,7 @@ impl DatePickerState {
     #[must_use]
     pub fn new(date: Date) -> DatePickerState {
         DatePickerState {
-            mode: DatePickerModes::Hidden,
+            mode: DatePickerMode::Hidden,
             current_year: date.get_year(),
             current_month: date.get_month(),
             selected_date: date,
@@ -571,7 +571,7 @@ impl DatePickerState {
     // getters
     /// Returns the current `mode`.
     #[must_use]
-    pub fn mode(&self) -> DatePickerModes { self.mode }
+    pub fn mode(&self) -> DatePickerMode { self.mode }
 
     /// Returns the `current_year`.
     #[must_use]
@@ -589,7 +589,7 @@ impl DatePickerState {
 
     // updating
     /// Updates the `mode`.
-    pub fn update_mode(&mut self, new_mode: DatePickerModes) { self.mode = new_mode; }
+    pub fn update_mode(&mut self, new_mode: DatePickerMode) { self.mode = new_mode; }
 
     /// Updates the `current_year`.
     pub fn update_current_year(&mut self, new_year: u32) { self.current_year = new_year; }

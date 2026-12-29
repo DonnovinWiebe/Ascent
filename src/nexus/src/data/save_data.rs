@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 use crate::{data::{tooling::Platforms}, standard::{bank::{CurrencyExchange, ExchangeRate, TagRegistry}, parse::FlowTypes, transaction::{Tag, Transaction}}};
+use beachstone_core::materials::coloring::{MaterialColor, MaterialTheme};
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use schrod::Schrod::Pass;
-use materialui::materials::{MaterialColors, MaterialThemes};
 use schrod::Schrod;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -29,7 +29,7 @@ pub enum SaveDataType {
 pub enum SaveData {
     Preferences {
         #[serde(default)]
-        theme: MaterialThemes,
+        theme: MaterialTheme,
         #[serde(default = "default_false")]
         sync: bool,
         #[serde(default)]
@@ -60,7 +60,7 @@ impl SaveData {
     pub fn empty(data_type: SaveDataType) -> SaveData {
         match data_type {
             SaveDataType::Preferences => SaveData::Preferences {
-                theme: MaterialThemes::default(),
+                theme: MaterialTheme::default(),
                 sync: false,
                 server_address: String::new(),
                 developer_mode: false,
@@ -224,7 +224,7 @@ impl SaveData {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Action {
     /// Changes the theme.
-    ChangeTheme { id: Uuid, time: DateTime<Utc>, new_theme: MaterialThemes },
+    ChangeTheme { id: Uuid, time: DateTime<Utc>, new_theme: MaterialTheme },
 
     /// Changes the developer mode setting.
     ChangeDeveloperMode { id: Uuid, time: DateTime<Utc>, new_setting: bool },
@@ -262,7 +262,7 @@ pub enum Action {
     /// Sets a `TagRegistration`.
     /// If the `Tag` does not exist in the `registry`, a new `TagRegistration` is created.
     /// If the `Tag` does exist in the `registry`, the existing `TagRegistration` is edited.
-    SetTagRegistration { id: Uuid, time: DateTime<Utc>, reference_tag: Tag, color: MaterialColors },
+    SetTagRegistration { id: Uuid, time: DateTime<Utc>, reference_tag: Tag, color: MaterialColor },
     
     /// Edits an existing `Tag` in the `registry`.
     ChangeTagRegistration { id: Uuid, time: DateTime<Utc>, old_reference_tag: Tag, new_reference_tag: Tag },

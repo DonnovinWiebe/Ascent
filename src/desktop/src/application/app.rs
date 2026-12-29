@@ -1,10 +1,18 @@
-use beachstone_core::materials::coloring::MaterialTheme;
+use beachstone_core::materials::coloring::{MaterialColor, MaterialTheme};
+use beachstone_core::materials::material::{Depth, Material};
+use beachstone_core::materials::traits::{PageProvider, ThemeProvider};
+use beachstone_iced::components::options::{ButtonShape, DatePickerMode};
+use beachstone_iced::components::sizing::{Spacing, TextSize};
+use beachstone_iced::tooling::generate_iced_palette;
+use beachstone_iced::widgets::compound::BasicPageHeader;
+use beachstone_iced::widgets::standard::{Button, Text, Widget};
 use iced::keyboard::key::Named;
 use iced::widget::operation::{focus_next, focus_previous};
 use iced::widget::stack;
+use iced::widget::row;
+use iced_font_awesome::fa_icon_solid as icon;
 use iced::{Element, Event, Subscription, Task, Theme, event, keyboard};
 use iced::widget::text_editor::Content;
-use materialui::materials::MaterialThemes;
 use nexus::data::paths;
 use nexus::data::tooling::Platforms;
 use nexus::standard::sync::{Client, client_controller, ClientRequest, ComPrint, DEFAULT_ROUTE};
@@ -28,7 +36,6 @@ use crate::pages::critical_errors_page::critical_errors_page;
 use crate::pages::trends_page::trends_page;
 use crate::pages::warnings_page::{warning_flag_button, warnings_page};
 use crate::ui::sync_ui::server_notification;
-use materialui::components::{DatePickerModes, header, page_pointer};
 use nexus::standard::bank::{Bank, CurrencyExchange, Filters, TagRegistry};
 use nexus::standard::parse::CashFlow;
 use crate::ui::ring_parse::{FlowDirections, RingParse};
@@ -127,10 +134,44 @@ impl Pages {
         
         let mut page_pionters: Vec<_> = pages
             .into_iter()
-            .map(|page| page_pointer(app, &page.name(), &page.icon_name(), app.app_state.page() == page, Signal::GeneralSignal(GeneralSignal::ChangePageTo(page)), true))
+            .map(|page| Pages::page_pointer(app, &page.name(), &page.icon_name(), app.app_state.page() == page, Signal::GeneralSignal(GeneralSignal::ChangePageTo(page)), true))
             .collect();
         page_pionters.push(help_button(app));
         page_pionters
+    }
+    
+    /// A button that navigates to a specific page.
+    #[must_use]
+    fn page_pointer<'a, Signal: Clone + 'a>(
+        app: &'a impl ThemeProvider,
+        page_name: &str,
+        page_icon: &str,
+        is_selected: bool,
+        on_press: Signal,
+        is_active: bool,
+    ) -> Element<'a, Signal> {
+        let color = if is_selected { MaterialColor::accent(app.material_theme()) }
+        else { MaterialColor::CardContent };
+
+        Button::new()
+            .material(Material::Plastic)
+            .depth(Depth::Proud)
+            .color(color)
+            .shape(ButtonShape::Wide)
+            .is_active(is_active)
+            .signal(on_press)
+            .content(
+                row![
+                    icon(page_icon),
+                    Text::new(page_name)
+                        .size(TextSize::Interactable)
+                        .color(MaterialColor::StrongText)
+                        .build(app),
+                ]
+                .spacing(Spacing::Large.size())
+                .into(),
+            )
+            .build(app)
     }
 }
 
@@ -158,20 +199,12 @@ pub struct App {
     new_bit_wallet_state: BitWalletState,
     edit_bit_wallet_state: BitWalletState,
 }
-impl materialui::components::PageProvider for App {
+impl PageProvider for App {
     fn page_name(&self) -> String { self.app_state.page().name() }
     
     fn page_icon(&self) -> String { self.app_state.page().icon_name() }
 }
-impl materialui::components::ThemeProvider for App {
-    fn material_theme(&self) -> MaterialThemes { self.app_state.material_theme_material_ui() }
-}
-impl beachstone_core::materials::traits::PageProvider for App {
-    fn page_name(&self) -> String { self.app_state.page().name() }
-    
-    fn page_icon(&self) -> String { self.app_state.page().icon_name() }
-}
-impl beachstone_core::materials::traits::ThemeProvider for App {
+impl ThemeProvider for App {
     fn material_theme(&self) -> MaterialTheme { self.app_state.material_theme_beachstone() }
 }
 impl Client for App {
@@ -274,7 +307,7 @@ impl App {
                         developer_mode = loaded_developer_mode;
                     }
                     _ => {
-                        theme = MaterialThemes::Peach;
+                        theme = MaterialTheme::default();
                         sync = false;
                         server_address = String::new();
                         developer_mode = false;
@@ -283,7 +316,7 @@ impl App {
             }
 
             Fail(_) => {
-                theme = MaterialThemes::Peach;
+                theme = MaterialTheme::default();
                 sync = false;
                 server_address = String::new();
                 developer_mode = false;
@@ -355,7 +388,7 @@ impl App {
         
         // creates the app
         let mut app = App {
-            app_state: AppState::new(theme, theme.generate_iced_palette(), sync, server_address, token, developer_mode),
+            app_state: AppState::new(theme, generate_iced_palette(theme), sync, server_address, token, developer_mode),
             save_state: SaveState::new(loaded_successfully),
             settings_state: SettingsState::new(),
             
@@ -919,7 +952,7 @@ impl App {
             
                 self.new_transaction_state.update_value_string(String::new());
                 self.new_transaction_state.update_currency_string(String::new());
-                self.new_transaction_state.date_picker_state_mut().update_mode(DatePickerModes::Hidden);
+                self.new_transaction_state.date_picker_state_mut().update_mode(DatePickerMode::Hidden);
                 self.new_transaction_state.date_picker_state_mut().update_current_year(current_date.get_year());
                 self.new_transaction_state.date_picker_state_mut().update_current_month(current_date.get_month());
                 self.new_transaction_state.date_picker_state_mut().update_selected_date(current_date);
@@ -938,7 +971,7 @@ impl App {
                     self.edit_transaction_state.update_id(Some(id));
                     self.edit_transaction_state.update_value_string(transaction.value.amount().to_string());
                     self.edit_transaction_state.update_currency_string(transaction.value.currency().to_string());
-                    self.edit_transaction_state.date_picker_state_mut().update_mode(DatePickerModes::Hidden);
+                    self.edit_transaction_state.date_picker_state_mut().update_mode(DatePickerMode::Hidden);
                     self.edit_transaction_state.date_picker_state_mut().update_current_year(transaction.date.get_year());
                     self.edit_transaction_state.date_picker_state_mut().update_current_month(transaction.date.get_month());
                     self.edit_transaction_state.date_picker_state_mut().update_selected_date(transaction.date);
@@ -1163,7 +1196,7 @@ impl App {
     
             AddTransactionSignal::UpdateNewTransactionCurrentMonth(new_month) => {
                 self.new_transaction_state.date_picker_state_mut().update_current_month(new_month);
-                self.new_transaction_state.date_picker_state_mut().update_mode(DatePickerModes::ShowingDaysInMonth);
+                self.new_transaction_state.date_picker_state_mut().update_mode(DatePickerMode::ShowingDaysInMonth);
                 Task::none()
             }
             
@@ -1171,7 +1204,7 @@ impl App {
                 match new_date_result {
                     Pass(new_date) => {
                         self.new_transaction_state.date_picker_state_mut().update_selected_date(new_date);
-                        self.new_transaction_state.date_picker_state_mut().update_mode(DatePickerModes::Hidden);
+                        self.new_transaction_state.date_picker_state_mut().update_mode(DatePickerMode::Hidden);
                     }
                     Fail(_) => { self.app_state.pass_error(&new_date_result); }
                 }
@@ -1347,7 +1380,7 @@ impl App {
 
             EditTransactionSignal::UpdateEditTransactionCurrentMonth(new_month) => {
                 self.edit_transaction_state.date_picker_state_mut().update_current_month(new_month);
-                self.edit_transaction_state.date_picker_state_mut().update_mode(DatePickerModes::ShowingDaysInMonth);
+                self.edit_transaction_state.date_picker_state_mut().update_mode(DatePickerMode::ShowingDaysInMonth);
                 Task::none()
             }
             
@@ -1355,7 +1388,7 @@ impl App {
                 match edit_date_result {
                     Pass(new_date) => {
                         self.edit_transaction_state.date_picker_state_mut().update_selected_date(new_date);
-                        self.edit_transaction_state.date_picker_state_mut().update_mode(DatePickerModes::Hidden);
+                        self.edit_transaction_state.date_picker_state_mut().update_mode(DatePickerMode::Hidden);
                     }
                     Fail(_) => { self.app_state.pass_error(&edit_date_result); }
                 }
@@ -2251,8 +2284,10 @@ impl App {
                 Pages::MinorErrorsPage => { minor_errors_page(self) }
                 Pages::MergeConflictPage => { merge_conflict_page(self) }
             },
-            
-            header(self, header_content),
+
+            BasicPageHeader::new()
+                .additional_content(header_content)
+                .build(self),
         ).into()
     }
 
@@ -2260,9 +2295,9 @@ impl App {
 
     // basic utilities
     /// Updates the material theme of the `App`.
-    pub fn update_material_theme(&mut self, new_theme_selection: MaterialThemes) {
+    pub fn update_material_theme(&mut self, new_theme_selection: MaterialTheme) {
         self.app_state.update_material_theme(new_theme_selection);
-        self.app_state.update_iced_theme(new_theme_selection.generate_iced_palette());
+        self.app_state.update_iced_theme(generate_iced_palette(new_theme_selection));
     }
 
     /// Returns a `Task` that backs up persistent data to the disk.

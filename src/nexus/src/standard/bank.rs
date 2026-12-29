@@ -1,5 +1,5 @@
 use std::cmp;
-
+use beachstone_core::materials::coloring::MaterialColor;
 use rust_decimal::Decimal;
 use rust_decimal::prelude::FromPrimitive;
 use rusty_money::iso;
@@ -9,7 +9,6 @@ use crate::data::tooling::transaction_parts_serde;
 use crate::data::tooling::id_transaction_parts_serde;
 use crate::standard::sync::ComPrint;
 use crate::standard::version_control::MergeResolution;
-use materialui::materials::MaterialColors;
 use uuid::Uuid;
 use crate::standard::filter::Filter;
 use crate::standard::parse::FlowTypes;
@@ -76,7 +75,7 @@ pub enum BankAction {
     /// Sets a `TagRegistration`.
     /// If the `Tag` does not exist in the `registry`, a new `TagRegistration` is created.
     /// If the `Tag` does exist in the `registry`, the existing `TagRegistration` is edited.
-    SetTagRegistration { reference_tag: Tag, color: MaterialColors },
+    SetTagRegistration { reference_tag: Tag, color: MaterialColor },
     
     /// Edits an existing `Tag` in the `registry`.
     ChangeTagRegistration { old_reference_tag: Tag, new_reference_tag: Tag },
@@ -1027,7 +1026,7 @@ impl TagRegistry {
     /// Sets a `TagRegistration`.
     /// If the `Tag` does not exist in the `registry`, a new `TagRegistration` is created.
     /// If the `Tag` does exist in the `registry`, the existing `TagRegistration` is edited.
-    fn set(&mut self, reference_tag: &Tag, color: MaterialColors) {
+    fn set(&mut self, reference_tag: &Tag, color: MaterialColor) {
         if let Some(registration) = self.get_registration_mut(reference_tag) {
             registration.edit_color(color);
         }
@@ -1077,7 +1076,7 @@ impl TagRegistry {
             if self.get_registration(&tag).is_none() { unregistered_tags.push(tag); }
         }
         for tag in unregistered_tags {
-            self.set(&tag, MaterialColors::Unavailable);
+            self.set(&tag, MaterialColor::Unavailable);
         }
     }
 
@@ -1105,16 +1104,16 @@ impl TagRegistry {
     /// Returns the color of a `Tag`.
     /// If the `Tag` does not exist, a default color is returned.
     #[must_use]
-    pub fn get(&self, reference_tag: &Tag) -> MaterialColors {
+    pub fn get(&self, reference_tag: &Tag) -> MaterialColor {
         if let Some(registration) = self.get_registration(reference_tag) {
             return registration.color()
         }
-        MaterialColors::Unavailable
+        MaterialColor::Unavailable
     }
 
     /// Returns a list of all the `Tag`s that have a given color.
     #[must_use]
-    pub fn get_tags_for_color(&self, color: MaterialColors) -> Vec<Tag> {
+    pub fn get_tags_for_color(&self, color: MaterialColor) -> Vec<Tag> {
         let mut tags = Vec::new();
         for registration in &self.registry {
             if registration.color == color { tags.push(registration.tag.clone()) }
@@ -1138,13 +1137,13 @@ struct TagRegistration {
     /// The unique `Tag`.
     tag: Tag,
     /// The color of the `Tag`.
-    color: MaterialColors,
+    color: MaterialColor,
 }
 impl TagRegistration {
     // initializing
     /// Creates a new `TagRegistration`.
     #[must_use]
-    fn new(tag: Tag, color: MaterialColors) -> TagRegistration {
+    fn new(tag: Tag, color: MaterialColor) -> TagRegistration {
         TagRegistration { tag, color }
     }
 
@@ -1157,7 +1156,7 @@ impl TagRegistration {
     }
 
     /// Edits the `color` of the `TagRegistration`.
-    fn edit_color(&mut self, new_color: MaterialColors) {
+    fn edit_color(&mut self, new_color: MaterialColor) {
         self.color = new_color;
     }
 
@@ -1166,7 +1165,7 @@ impl TagRegistration {
     // data retrieval and parsing
     /// Returns the `color` of the `TagRegistration`.
     #[must_use]
-    fn color(&self) -> MaterialColors {
+    fn color(&self) -> MaterialColor {
         self.color
     }
 }

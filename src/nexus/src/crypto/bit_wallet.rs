@@ -1,5 +1,5 @@
 use std::{cmp, str::FromStr};
-use materialui::materials::MaterialColors;
+use beachstone_core::materials::coloring::MaterialColor;
 use rust_decimal::Decimal;
 use rusty_money::iso;
 use schrod::Schrod;
@@ -313,7 +313,7 @@ impl BitWallet {
 
     /// Gets a stylized color based on the `coin` of the `BitWallet`.
     #[must_use]
-    pub fn get_color(&self) -> MaterialColors { BitWallet::get_color_for_coin(self.coin) }
+    pub fn get_color(&self) -> MaterialColor { BitWallet::get_color_for_coin(self.coin) }
     
     /// Returns an immutable reference to the `ledger`.
     #[must_use]
@@ -366,40 +366,40 @@ impl BitWallet {
     /// Gets a stylized color based on the given `coin`.
     #[must_use]
     #[allow(clippy::match_same_arms)]
-    pub fn get_color_for_coin(coin: Coin) -> MaterialColors {
+    pub fn get_color_for_coin(coin: Coin) -> MaterialColor {
         match coin {
-            Coin::Bitcoin => MaterialColors::Amber,
-            Coin::Ether => MaterialColors::Iris,
-            Coin::Binance => MaterialColors::Amber,
-            Coin::Solana => MaterialColors::Lavender,
-            Coin::Ripple => MaterialColors::Cobalt,
-            Coin::Dogecoin => MaterialColors::Amber,
-            Coin::TON => MaterialColors::Sky,
-            Coin::Cardano => MaterialColors::Cobalt,
-            Coin::Avalanche => MaterialColors::Crimson,
-            Coin::Tron => MaterialColors::Crimson,
-            Coin::Polkadot => MaterialColors::Rose,
-            Coin::BitcoinCash => MaterialColors::Fern,
-            Coin::Litecoin => MaterialColors::Sky,
-            Coin::NEARProtocol => MaterialColors::Cobalt,
-            Coin::Atom => MaterialColors::Iris,
-            Coin::EtherClassic => MaterialColors::Fern,
-            Coin::StellarLumens => MaterialColors::Cobalt,
-            Coin::Filecoin => MaterialColors::Teal,
-            Coin::Monero => MaterialColors::Amber,
-            Coin::OptimisticEthereum => MaterialColors::Crimson,
-            Coin::Algorand => MaterialColors::Cobalt,
-            Coin::Fantom => MaterialColors::Sky,
-            Coin::Theta_THETA => MaterialColors::Teal,
-            Coin::ThetaFuel => MaterialColors::Teal,
-            Coin::Tezos => MaterialColors::Sky,
-            Coin::Flow => MaterialColors::Mint,
-            Coin::Mina => MaterialColors::Amber,
-            Coin::InternetComputer => MaterialColors::Amber,
-            Coin::Elrond => MaterialColors::Cobalt,
-            Coin::Matic => MaterialColors::Lavender,
+            Coin::Bitcoin => MaterialColor::Amber,
+            Coin::Ether => MaterialColor::Iris,
+            Coin::Binance => MaterialColor::Amber,
+            Coin::Solana => MaterialColor::Lavender,
+            Coin::Ripple => MaterialColor::Cobalt,
+            Coin::Dogecoin => MaterialColor::Amber,
+            Coin::TON => MaterialColor::Sky,
+            Coin::Cardano => MaterialColor::Cobalt,
+            Coin::Avalanche => MaterialColor::Crimson,
+            Coin::Tron => MaterialColor::Crimson,
+            Coin::Polkadot => MaterialColor::Rose,
+            Coin::BitcoinCash => MaterialColor::Fern,
+            Coin::Litecoin => MaterialColor::Sky,
+            Coin::NEARProtocol => MaterialColor::Cobalt,
+            Coin::Atom => MaterialColor::Iris,
+            Coin::EtherClassic => MaterialColor::Fern,
+            Coin::StellarLumens => MaterialColor::Cobalt,
+            Coin::Filecoin => MaterialColor::Teal,
+            Coin::Monero => MaterialColor::Amber,
+            Coin::OptimisticEthereum => MaterialColor::Crimson,
+            Coin::Algorand => MaterialColor::Cobalt,
+            Coin::Fantom => MaterialColor::Sky,
+            Coin::Theta_THETA => MaterialColor::Teal,
+            Coin::ThetaFuel => MaterialColor::Teal,
+            Coin::Tezos => MaterialColor::Sky,
+            Coin::Flow => MaterialColor::Mint,
+            Coin::Mina => MaterialColor::Amber,
+            Coin::InternetComputer => MaterialColor::Amber,
+            Coin::Elrond => MaterialColor::Cobalt,
+            Coin::Matic => MaterialColor::Lavender,
 
-            _ => MaterialColors::Card,
+            _ => MaterialColor::Card,
         }
     }
 }

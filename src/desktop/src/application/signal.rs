@@ -1,4 +1,6 @@
 use std::path::PathBuf;
+use beachstone_core::materials::coloring::{MaterialColor, MaterialTheme};
+use beachstone_iced::components::options::DatePickerMode;
 use iced::widget::text_editor::Action;
 use nexus::standard::sync::{Interaction};
 use nexus::standard::version_control::ConflictChoice;
@@ -7,8 +9,6 @@ use nexus::standard::bank::{CurrencyExchange, TagRegistry};
 use nexus::standard::parse::FlowTypes;
 use crate::application::app::Pages;
 use nexus::standard::bank::Filters;
-use materialui::components::DatePickerModes;
-use materialui::materials::{MaterialThemes, MaterialColors};
 use crate::ui::ring_parse::RingParse;
 use schrod::Schrod;
 use nexus::standard::transaction::{Date, Months, Tag};
@@ -354,7 +354,7 @@ pub enum AddTransactionSignal {
     /// Updates the date picker mode in `Transaction` addition.
     /// 
     /// Data passed: new date picker mode
-    UpdateNewTransactionDatePickerMode(DatePickerModes),
+    UpdateNewTransactionDatePickerMode(DatePickerMode),
 
     /// Goes to the next year state for the date picker in `Transaction` addition.
     /// 
@@ -433,7 +433,7 @@ pub enum EditTransactionSignal {
     /// Updates the date picker mode in `Transaction` editing.
     /// 
     /// Data passed: new date picker mode
-    UpdateEditTransactionDatePickerMode(DatePickerModes),
+    UpdateEditTransactionDatePickerMode(DatePickerMode),
 
     /// Goes to the previous year state for the date picker in `Transaction` editing.
     /// 
@@ -492,7 +492,7 @@ pub enum TagRegistrySignal {
     /// Tells the `App` to set the color of a `Tag` in the `TagRegistry`.
     /// 
     /// Data passed: `Tag`, `MaterialColor`
-    SetTagColor(Tag, MaterialColors),
+    SetTagColor(Tag, MaterialColor),
 
     /// Tells the `App` to reset the color of a `Tag` in the `TagRegistry`.
     /// 
@@ -627,7 +627,7 @@ pub enum SettingsSignal {
     /// Tells the `App` to change the `Theme`.
     /// 
     /// Data passed: new theme
-    ChangeTheme(MaterialThemes),
+    ChangeTheme(MaterialTheme),
 
     /// Tells the `App` to toggle the `developer_mode` setting.
     /// 

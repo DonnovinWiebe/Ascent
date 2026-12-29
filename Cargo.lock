@@ -178,7 +178,6 @@ dependencies = [
  "dirs",
  "iced",
  "iced_font_awesome",
- "materialui",
  "nexus",
  "plotters",
  "plotters-bitmap",
@@ -494,9 +493,9 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "beachstone-core"
-version = "0.2.1"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e00dba72e9d0caca5844d6437e27383a42e8b8ce86fada0d6752451968c2fa02"
+checksum = "91ea56a114fdc14e1aa3ff2a1088c3fed4e41028c99953b84b9f1731758efca8"
 dependencies = [
  "rand 0.10.2",
  "serde",
@@ -504,9 +503,9 @@ dependencies = [
 
 [[package]]
 name = "beachstone-iced"
-version = "0.2.1"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea48b1cfa2e4e825276d896ac2c2fe16bb11841acf515608004a04253fd856a1"
+checksum = "ed960499e92e22298843267faa6991494fb12b834739e344ba23f8d1f4f38510"
 dependencies = [
  "beachstone-core",
  "iced",
@@ -2742,19 +2741,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
-name = "materialui"
-version = "4.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc6227c54c4006b2878148a7edc0d189b4a0dcbf5827575987d79a4caee1995f"
-dependencies = [
- "iced",
- "iced_font_awesome",
- "plotters",
- "rand 0.10.2",
- "serde",
-]
-
-[[package]]
 name = "maybe-rayon"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2944,9 +2930,9 @@ name = "nexus"
 version = "1.0.0"
 dependencies = [
  "axum",
+ "beachstone-core",
  "chrono",
  "dirs",
- "materialui",
  "reqwest",
  "rust_decimal",
  "rusty-money",
@@ -3619,15 +3605,11 @@ version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5aeb6f403d7a4911efb1e33402027fc44f29b5bf6def3effcc22d7bb75f2b747"
 dependencies = [
- "chrono",
  "font-kit",
- "image 0.24.9",
  "lazy_static",
  "num-traits",
  "pathfinder_geometry",
  "plotters-backend",
- "plotters-bitmap",
- "plotters-svg",
  "ttf-parser 0.20.0",
  "wasm-bindgen",
  "web-sys",
@@ -3647,15 +3629,6 @@ checksum = "72ce181e3f6bf82d6c1dc569103ca7b1bd964c60ba03d7e6cdfbb3e3eb7f7405"
 dependencies = [
  "gif 0.12.0",
  "image 0.24.9",
- "plotters-backend",
-]
-
-[[package]]
-name = "plotters-svg"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51bae2ac328883f7acdfea3d66a7c35751187f870bc81f94563733a154d7a670"
-dependencies = [
  "plotters-backend",
 ]
 

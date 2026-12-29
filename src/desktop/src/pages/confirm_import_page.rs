@@ -1,3 +1,8 @@
+use beachstone_core::materials::coloring::MaterialColor;
+use beachstone_core::materials::material::{Depth, Material};
+use beachstone_iced::components::options::{ButtonShape, Orientation};
+use beachstone_iced::components::sizing::{Height, Padding, Spacing, TextSize, Width};
+use beachstone_iced::widgets::standard::{Button, Panel, Spacer, Text, Widget};
 use iced::{Center, Fill};
 use iced::Element;
 use iced::widget::{Stack, container, stack};
@@ -6,8 +11,6 @@ use iced::widget::row;
 use nexus::data::save_data::{SaveData};
 use crate::application::app::App;
 use crate::application::signal::{SaveDataSignal, Signal};
-use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string};
-use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 
 /// The page used to confirm if the user wants to replace the current `Transaction`s with those from an external save file.
 #[must_use]
@@ -29,80 +32,87 @@ fn confirm_import_panel<'a>(
         Some(import_data) => {
             match import_data {
                 SaveData::BankData { transactions, .. } => {
-                    panel(
-                        app,
-                        MaterialStyle {
-                            material: Materials::Plastic,
-                            color: MaterialColors::Card,
-                            depth: Depths::Proud,
-                        },
-                        PanelSize { width: Widths::MediumCard, height: Heights::Shrink },
-                        PaddingSizes::Medium, {
+                    Panel::new()
+                        .material(Material::Plastic)
+                        .color(MaterialColor::Card)
+                        .depth(Depth::Proud)
+                        .width(Width::MediumCard)
+                        .height(Height::Shrink)
+                        .internal_padding(Padding::Medium)
+                        .content(
                             column![
-                                ui_string(app, "Would you like to load Transactions?", TextSizes::LargeHeading, MaterialColors::StrongText),
-                                spacer(Orientations::Vertical, Spacing::Small),
-                                ui_string(app, format!("{} Transactions found.", transactions.len()), TextSizes::SmallHeading, MaterialColors::StrongText),
-                                spacer(Orientations::Vertical, Spacing::Large),
-                                ui_string(app, "Please note that importing these Transactions will erase all previous save data.", TextSizes::SmallHeading, MaterialColors::StrongText),
-                                spacer(Orientations::Vertical, Spacing::Ginormous),
+                                Text::new("Would you like to load Transactions?")
+                                    .size(TextSize::LargeHeading)
+                                    .build(app),
+                                Spacer::new(Orientation::Vertical, Spacing::Small).build(app),
+                                Text::new(&format!("{} Transactions found.", transactions.len()))
+                                    .size(TextSize::SmallHeading)
+                                    .build(app),
+                                Spacer::new(Orientation::Vertical, Spacing::Large).build(app),
+                                Text::new("Please note that importing these Transactions will erase all previous save data.")
+                                    .size(TextSize::SmallHeading)
+                                    .build(app),
+                                Spacer::new(Orientation::Vertical, Spacing::Ginormous).build(app),
                                 
                                 row![
-                                    spacer(Orientations::Horizontal, Spacing::Fill),
+                                    Spacer::new(Orientation::Horizontal, Spacing::Fill).build(app),
                                     confirm_import_button(app),
-                                    spacer(Orientations::Horizontal, Spacing::Medium),
+                                    Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
                                     cancel_import_button(app),
-                                    spacer(Orientations::Horizontal, Spacing::Fill),
+                                    Spacer::new(Orientation::Horizontal, Spacing::Fill).build(app),
                                 ]
                             ]
                             .align_x(Center)
                             .into()
-                        }
-                    )
+                        )
+                        .build(app)
                 }
                 // fallback if it does not
                 _ => {
-                    panel(
-                        app,
-                        MaterialStyle {
-                            material: Materials::Plastic,
-                            color: MaterialColors::Card,
-                            depth: Depths::Proud,
-                        },
-                        PanelSize { width: Widths::SmallCard, height: Heights::Shrink },
-                        PaddingSizes::Medium, {
+                    Panel::new()
+                        .material(Material::Plastic)
+                        .color(MaterialColor::Card)
+                        .depth(Depth::Proud)
+                        .width(Width::SmallCard)
+                        .height(Height::Shrink)
+                        .internal_padding(Padding::Medium)
+                        .content(
                             column![
-                                ui_string(app, "Woops! This is the wrong data file.", TextSizes::LargeHeading, MaterialColors::StrongText),
-                                spacer(Orientations::Vertical, Spacing::Medium),
+                                Text::new("Woops! This is the wrong data file.")
+                                    .size(TextSize::LargeHeading)
+                                    .build(app),
+                                Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
                                 cancel_import_button(app)
                             ]
                             .align_x(Center)
                             .into()
-                        }
-                    )
+                        )
+                        .build(app)
                 }
             }
         }
         
         // fallback if it does not
         None => {
-            panel(
-                app,
-                MaterialStyle {
-                    material: Materials::Plastic,
-                    color: MaterialColors::Card,
-                    depth: Depths::Proud,
-                },
-                PanelSize { width: Widths::SmallCard, height: Heights::Shrink },
-                PaddingSizes::Medium, {
+            Panel::new()
+                .material(Material::Plastic)
+                .color(MaterialColor::Card)
+                .depth(Depth::Proud)
+                .width(Width::SmallCard)
+                .height(Height::Shrink)
+                .internal_padding(Padding::Medium)
+                .content(
                     column![
-                        ui_string(app, "Woops! No data has been loaded.", TextSizes::LargeHeading, MaterialColors::StrongText),
-                        spacer(Orientations::Vertical, Spacing::Medium),
+                        Text::new("Woops! No data has been loaded.")
+                            .size(TextSize::LargeHeading)
+                            .build(app),
+                        Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
                         cancel_import_button(app)
                     ]
                     .align_x(Center)
                     .into()
-                }
-            )
+                )
+                .build(app)
         }
     }
 }
@@ -112,18 +122,18 @@ fn confirm_import_panel<'a>(
 fn confirm_import_button<'a>(
     app: &'a App
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::success(),
-            depth: Depths::Proud,
-        },
-        ButtonShapes::Wide,
-        ui_string(app, "Confirm", TextSizes::Interactable, MaterialColors::StrongText),
-        Signal::SaveDataSignal(SaveDataSignal::ConfirmImport),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::success())
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Wide)
+        .signal(Signal::SaveDataSignal(SaveDataSignal::ConfirmImport))
+        .content(
+            Text::new("Confirm")
+                .size(TextSize::Interactable)
+                .build(app)
+        )
+        .build(app)
 }
 
 /// Cancels a data import.
@@ -131,16 +141,16 @@ fn confirm_import_button<'a>(
 fn cancel_import_button<'a>(
     app: &'a App
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::danger(),
-            depth: Depths::Proud
-        },
-        ButtonShapes::Wide,
-        ui_string(app, "Cancel", TextSizes::Interactable, MaterialColors::StrongText),
-        Signal::SaveDataSignal(SaveDataSignal::CancelImport),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::danger())
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Wide)
+        .signal(Signal::SaveDataSignal(SaveDataSignal::CancelImport))
+        .content(
+            Text::new("Cancel")
+                .size(TextSize::Interactable)
+                .build(app)
+        )
+        .build(app)
 }

@@ -1,3 +1,9 @@
+use beachstone_core::materials::coloring::MaterialColor;
+use beachstone_core::materials::material::{Depth, Material};
+use beachstone_iced::components::options::{ButtonShape, Orientation};
+use beachstone_iced::components::sizing::{Padding, Spacing, TextSize, Width};
+use beachstone_iced::widgets::compound::{BasicPageHeader};
+use beachstone_iced::widgets::standard::{Button, Panel, Spacer, Text, Widget};
 use iced::Alignment::Center;
 use iced::Fill;
 use iced::Element;
@@ -6,9 +12,6 @@ use iced::widget::column;
 use crate::application::app::{App, Pages};
 use crate::application::signal::GeneralSignal;
 use crate::application::signal::Signal;
-use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, header, panel, panel_button, spacer, ui_string};
-use materialui::materials::Depths;
-use materialui::materials::{MaterialColors, MaterialStyle, Materials};
 use iced_font_awesome::fa_icon_solid as icon;
 
 /// The page used to inform users of what each page is for and how to use it.
@@ -18,7 +21,9 @@ pub fn help_page<'a>(
 ) -> Stack<'a, Signal> {
     stack![
         container(help_panel(app)).center(Fill),
-        header(app, Vec::new()),
+        BasicPageHeader::new()
+            .additional_content(Vec::new())
+            .build(app),
     ]
 }
 
@@ -27,33 +32,35 @@ pub fn help_page<'a>(
 fn help_panel<'a>(
     app: &'a App,
 ) -> Element<'a, Signal> {
-    panel(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::Card,
-            depth: Depths::Proud,
-        },
-        PanelSize { width: Widths::MediumCard, height: Heights::Shrink },
-        PaddingSizes::Small, {
+    Panel::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::Card)
+        .depth(Depth::Proud)
+        .width(Width::MediumCard)
+        .internal_padding(Padding::Small)
+        .content(
             column![
-                ui_string(app, "Help!", TextSizes::LargeHeading, MaterialColors::StrongText),
+                Text::new("Help")
+                    .size(TextSize::LargeHeading)
+                    .build(app),
                 
-                spacer(Orientations::Vertical, Spacing::Large),
-                ui_string(app, get_page_info(app), TextSizes::SmallHeading, MaterialColors::StrongText),
+                Spacer::new(Orientation::Vertical, Spacing::Large).build(app),
+                Text::new(&get_page_info(app))
+                    .size(TextSize::SmallHeading)
+                    .build(app),
                 
-                spacer(Orientations::Vertical, Spacing::Medium),
+                Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
                 column(get_page_keybinds(app)).spacing(0),
                 
-                spacer(Orientations::Vertical, Spacing::Large),
+                Spacer::new(Orientation::Vertical, Spacing::Large).build(app),
                 dismiss_help_button(app)
             ]
             .width(Fill)
             .align_x(Center)
             .spacing(Spacing::None.size())
             .into()
-        }
-    )
+        )
+        .build(app)
 }
 
 /// Returns information about the current page.
@@ -175,8 +182,10 @@ impl Keybind {
             row![
                 self.key.paneled(app),
                 
-                spacer(Orientations::Horizontal, Spacing::Medium),
-                ui_string(app, &self.action, TextSizes::SmallHeading, MaterialColors::StrongText),
+                Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
+                Text::new(&self.action)
+                    .size(TextSize::SmallHeading)
+                    .build(app),
             ]
             .align_y(Center)
             .spacing(0)
@@ -190,8 +199,10 @@ impl Keybind {
                     .spacing(Spacing::Micro.size()),
                 self.key.paneled(app),
                 
-                spacer(Orientations::Horizontal, Spacing::Medium),
-                ui_string(app, &self.action, TextSizes::SmallHeading, MaterialColors::StrongText),
+                Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
+                Text::new(&self.action)
+                    .size(TextSize::SmallHeading)
+                    .build(app),
             ]
             .align_y(Center)
             .spacing(0)
@@ -227,17 +238,17 @@ impl KeybindModifiers {
     /// Turns the modifier into a paneled element.
     #[must_use]
     fn paneled<'a>(self, app: &'a App) -> Element<'a, Signal> {
-        panel(
-            app,
-            MaterialStyle {
-                material: Materials::Plastic,
-                color: MaterialColors::CardContent,
-                depth: Depths::Proud,
-            },
-            PanelSize { width: Widths::Shrink, height: Heights::Shrink },
-            PaddingSizes::Micro,
-            ui_string(app, self.named(), TextSizes::SmallHeading, MaterialColors::StrongText)
-        )
+        Panel::new()
+            .material(Material::Plastic)
+            .color(MaterialColor::CardContent)
+            .depth(Depth::Proud)
+            .internal_padding(Padding::Micro)
+            .content(
+                Text::new(&self.named())
+                    .size(TextSize::SmallHeading)
+                    .build(app)
+            )
+            .build(app)
     }
 }
 
@@ -279,31 +290,27 @@ impl KeybindKeys {
                 ArrowKeys::Right => icon("caret-right"),
             };
             
-            panel(
-                app,
-                MaterialStyle {
-                    material: Materials::Plastic,
-                    color: MaterialColors::CardContent,
-                    depth: Depths::Proud,
-                },
-                PanelSize { width: Widths::Shrink, height: Heights::Shrink },
-                PaddingSizes::Micro,
-                icon.into(),
-            )
+            Panel::new()
+                .material(Material::Plastic)
+                .color(MaterialColor::CardContent)
+                .depth(Depth::Proud)
+                .internal_padding(Padding::Micro)
+                .content(icon.into())
+                .build(app)
         }
         
         else {
-            panel(
-                app,
-                MaterialStyle {
-                    material: Materials::Plastic,
-                    color: MaterialColors::CardContent,
-                    depth: Depths::Proud,
-                },
-                PanelSize { width: Widths::Shrink, height: Heights::Shrink },
-                PaddingSizes::Micro,
-                ui_string(app, self.named(), TextSizes::SmallHeading, MaterialColors::StrongText)
-            )
+            Panel::new()
+                .material(Material::Plastic)
+                .color(MaterialColor::CardContent)
+                .depth(Depth::Proud)
+                .internal_padding(Padding::Micro)
+                .content(
+                    Text::new(&self.named())
+                        .size(TextSize::SmallHeading)
+                        .build(app)
+                )
+                .build(app)
         }
     }
 }
@@ -323,18 +330,18 @@ enum ArrowKeys {
 fn dismiss_help_button<'a>(
     app: &'a App,
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::success(),
-            depth: Depths::Proud,
-        },
-        ButtonShapes::Wide,
-        ui_string(app, "Dismiss", TextSizes::Interactable, MaterialColors::StrongText),
-        Signal::GeneralSignal(GeneralSignal::DontHelpMe),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::success())
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Wide)
+        .signal(Signal::GeneralSignal(GeneralSignal::DontHelpMe))
+        .content(
+            Text::new("Dismiss")
+                .size(TextSize::Interactable)
+                .build(app)
+        )
+        .build(app)
 }
 
 /// A button that displays the help page.
@@ -342,20 +349,21 @@ fn dismiss_help_button<'a>(
 pub fn help_button<'a>(
     app: &'a App,
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::CardHollowContent,
-            depth: Depths::Proud,
-        },
-        ButtonShapes::Wide,
-        row![
-            icon("question"),
-            ui_string(app, "Help", TextSizes::Interactable, MaterialColors::StrongText),
-        ]
-        .spacing(Spacing::Large.size()),
-        Signal::GeneralSignal(GeneralSignal::HelpMe),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::CardHollowContent)
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Wide)
+        .signal(Signal::GeneralSignal(GeneralSignal::HelpMe))
+        .content(
+            row![
+                icon("question"),
+                Text::new("Help")
+                    .size(TextSize::Interactable)
+                    .build(app),
+            ]
+            .spacing(Spacing::Large.size())
+            .into()
+        )
+        .build(app)
 }
