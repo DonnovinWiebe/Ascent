@@ -1,3 +1,9 @@
+use beachstone_core::materials::coloring::MaterialColor;
+use beachstone_core::materials::material::{Depth, Material};
+use beachstone_iced::components::options::{ButtonShape, Orientation};
+use beachstone_iced::components::sizing::{Padding, Spacing, TextSize, Width};
+use beachstone_iced::widgets::compound::{BasicNavigationPanel, BasicPageHeader};
+use beachstone_iced::widgets::standard::{Button, Panel, Spacer, Text, Widget};
 use iced_font_awesome::fa_icon_solid as icon;
 use iced::{Center, Fill};
 use iced::Element;
@@ -9,8 +15,6 @@ use crate::application::app::{App, Pages};
 use crate::application::signal::{GeneralSignal, SettingsSignal, Signal};
 use crate::pages::settings_page::setting_heading;
 use crate::ui::sync_ui::long_server_notification;
-use materialui::components::{ButtonShapes, Orientations, Spacing, TextSizes, ThemeProvider, Widths, navigation_panel, panel_button, panel_text_input, spacer, ui_string};
-use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 
 /// The page used to display sync related settings for the `App`.
 #[must_use]
@@ -19,7 +23,9 @@ pub fn sync_page<'a>(
 ) -> Stack<'a, Signal> {
     stack![
         row![
-            navigation_panel(app, Pages::page_pointers(app)),
+            BasicNavigationPanel::new()
+                .include_header_space(true)
+                .build(app),
             container(parameters_list(app)).center_x(Fill),
         ],
     ]

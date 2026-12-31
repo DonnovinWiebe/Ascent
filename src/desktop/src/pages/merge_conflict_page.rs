@@ -1,3 +1,9 @@
+use beachstone_core::materials::coloring::MaterialColor;
+use beachstone_core::materials::material::{Depth, Material};
+use beachstone_iced::components::options::{ButtonShape, Orientation};
+use beachstone_iced::components::sizing::{Height, Padding, Spacing, TextSize, Width};
+use beachstone_iced::widgets::compound::{PanelScroll, Scroll};
+use beachstone_iced::widgets::standard::{Button, Panel, Spacer, Text, Widget};
 use iced::{Center, Fill};
 use iced::Element;
 use iced::widget::{Stack, container, scrollable, stack};
@@ -10,8 +16,6 @@ use crate::application::app::{App};
 use crate::application::signal::{MergeConflictSignal, Signal};
 use crate::pages::settings_page::{exchange_rate_status_panel};
 use crate::pages::transactions_page::tag_panel;
-use materialui::components::{ButtonShapes, Heights, Orientations, PaddingSizes, PanelSize, Spacing, TextSizes, Widths, panel, panel_button, spacer, ui_string};
-use materialui::materials::{Depths, MaterialColors, MaterialStyle, Materials};
 use nexus::standard::bank::{CurrencyExchange, ExchangeRate, TagRegistry};
 use nexus::standard::transaction::{Transaction};
 
@@ -25,9 +29,13 @@ pub fn merge_conflict_page<'a>(
             container(conflict_list(app, builder)).center_x(Fill)
         }
         else {
-            container(ui_string(app, "Failed to load merge conflict resolution builder!", TextSizes::LargeHeading, MaterialColors::StrongText))
-                .center_x(Fill)
-                .center_y(Fill)
+            container(
+                Text::new("Failed to load merge conflict resolution builder!")
+                    .size(TextSize::LargeHeading)
+                    .build(app)
+            )
+            .center_x(Fill)
+            .center_y(Fill)
         }
     ]
 }
@@ -46,20 +54,16 @@ fn conflict_list<'a>(
         .iter()
         .map(|quantum_transaction| { quantum_transaction_group(app, quantum_transaction) })
         .collect();
-    
-    elements.insert(0, spacer(Orientations::Vertical, Spacing::HeaderSpace));
     elements.insert(1, tag_registry_group(app, builder.get_tag_registry(ConflictChoice::Client), builder.get_tag_registry(ConflictChoice::Server)));
-    elements.insert(2, spacer(Orientations::Vertical, Spacing::Micro));
     elements.insert(3, currency_exchange_group(app, builder.get_currency_exchange(ConflictChoice::Client), builder.get_currency_exchange(ConflictChoice::Server)));
-    elements.insert(4, spacer(Orientations::Vertical, Spacing::Small));
-    
-    scrollable(
-        column(elements).spacing(Spacing::Micro.size())//.align_x(Center)
-    )
-    .direction(Direction::Vertical(Scrollbar::hidden()))
-    .width(Widths::SmallCard.size() * 2.0 + Spacing::Small.size() * 3.0)
-    .height(Fill)
-    .into()
+
+    Scroll::new()
+        .leading_space(Spacing::Ginormous)
+        .content_spacing(Spacing::Micro)
+        .content(elements)
+        .hide_scrollbar(true)
+        .width(Width::Other(Width::SmallCard.size() * 2.0 + Spacing::Small.size() * 3.0))
+        .build(app)
 }
 
 /// Displays the conflict choice for the `TagRegistry`.
@@ -87,6 +91,12 @@ fn tag_registry_variant_panel<'a>(
         ConflictChoice::Client => "Client Tag Registry",
         ConflictChoice::Server => "Server Tag Registry",
     };
+    let color = if let Some(builder) = app.get_app_state().merge_resolution_builder() {
+        if builder.get_tag_registry_selection() == variant { MaterialColor::success() }
+        else { MaterialColor::danger() }
+    }
+    else { MaterialColor::Unavailable };
+        
     let mut tag_list_1 = Vec::new();
     let mut tag_list_2 = Vec::new();
     let mut tag_list_3 = Vec::new();
@@ -95,73 +105,45 @@ fn tag_registry_variant_panel<'a>(
         else if i % 3 == 1 { tag_list_2.push(existing_tag); }
         else { tag_list_3.push(existing_tag); }
     }
-    
-    panel(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: if let Some(builder) = app.get_app_state().merge_resolution_builder() {
-                if builder.get_tag_registry_selection() == variant { MaterialColors::success() }
-                else { MaterialColors::danger() }
-            }
-            else { MaterialColors::Unavailable },
-            depth: Depths::Proud,
-        },
-        PanelSize { width: Widths::SmallCard, height: Heights::Shrink },
-        PaddingSizes::Small, {
+
+    Panel::new()
+        .material(Material::Plastic)
+        .color(color)
+        .depth(Depth::Proud)
+        .width(Width::SmallCard)
+        .internal_padding(Padding::Small)
+        .content(
             column![
                 row![
-                    ui_string(app, label, TextSizes::SmallHeading, MaterialColors::StrongText),
-                    spacer(Orientations::Horizontal, Spacing::Fill),
+                    Text::new(label)
+                        .size(TextSize::SmallHeading)
+                        .build(app),
+                    Spacer::new(Orientation::Horizontal, Spacing::Fill).build(app),
                     select_tag_registry_variant_button(app, variant),
                 ]
                 .spacing(Spacing::Small.size())
                 .align_y(Center),
 
-                
-                panel(
-                    app,
-                    MaterialStyle {
-                        material: Materials::Plastic,
-                        color: MaterialColors::CardHollow,
-                        depth: Depths::Recessed,
-                    },
-                    PanelSize { width: Widths::Fill, height: Heights::Fill },
-                    PaddingSizes::None, {
-                        scrollable(
-                            row![
-                                spacer(Orientations::Horizontal, Spacing::Medium),
-                                
-                                column![
-                                    spacer(Orientations::Vertical, Spacing::Small),
-                                    
-                                    row(tag_list_1.into_iter().map(|tag| { tag_panel(app, &tag) }))
-                                    .spacing(Spacing::Micro.size()),
-                    
-                                    row(tag_list_2.into_iter().map(|tag| { tag_panel(app, &tag) }))
-                                    .spacing(Spacing::Micro.size()),
-                                    
-                                    row(tag_list_3.into_iter().map(|tag| { tag_panel(app, &tag) }))
-                                    .spacing(Spacing::Micro.size()),
-                                    
-                                    spacer(Orientations::Vertical, Spacing::Small),
-                                ]
-                                .spacing(Spacing::Small.size()),
-                                
-                                spacer(Orientations::Horizontal, Spacing::Medium),
-                            ]
-                            .spacing(Spacing::None.size())
-                        )
-                        .direction(Direction::Horizontal(Scrollbar::hidden()))
-                        .width(Fill)
-                        .into()
-                    }
-                )
+                Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
+                PanelScroll::new()
+                    .panel_material(Material::Plastic)
+                    .panel_color(MaterialColor::CardHollow)
+                    .panel_depth(Depth::Recessed)
+                    .panel_width(Width::Fill)
+                    .panel_height(Height::Fill)
+                    .orientation(Orientation::Horizontal)
+                    .leading_trailing_space(Spacing::Small)
+                    .cross_leading_trailing_space(Spacing::Small)
+                    .content_spacing(Spacing::Micro)
+                    .content(tag_registry.get_all_tags().into_iter().map(|tag| { tag_panel(app, &tag) }).collect())
+                    .hide_scrollbar(true)
+                    .count(3)
+                    .build(app),
             ]
             .spacing(Spacing::Small.size())
             .into()
-        }
-    )
+        )
+        .build(app)
 }
 
 /// A button that allows the user to select a variant of the `TagRegistry`.
@@ -170,18 +152,14 @@ fn select_tag_registry_variant_button<'a>(
     app: &'a App,
     variant: ConflictChoice,
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::CardContent,
-            depth: Depths::Proud,
-        },
-        ButtonShapes::Bloated,
-        icon("hand-pointer"),
-        Signal::MergeConflictSignal(MergeConflictSignal::SelectTagRegistryVariant(variant)),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::CardContent)
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Bloated)
+        .signal(Signal::MergeConflictSignal(MergeConflictSignal::SelectTagRegistryVariant(variant)))
+        .content(icon("hand-pointer").into())
+        .build(app)
 }
 
 /// Displays the conflict choice for the `CurrencyExchange`.
@@ -209,65 +187,48 @@ fn currency_exchange_variant_panel<'a>(
         ConflictChoice::Client => "Client Currency Exchange",
         ConflictChoice::Server => "Server Currency Exchange",
     };
-    
-    panel(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: if let Some(builder) = app.get_app_state().merge_resolution_builder() {
-                if builder.get_currency_exchange_selection() == variant { MaterialColors::success() }
-                else { MaterialColors::danger() }
-            }
-            else { MaterialColors::Unavailable },
-            depth: Depths::Proud,
-        },
-        PanelSize { width: Widths::SmallCard, height: Heights::Shrink },
-        PaddingSizes::Small, {
+    let color = if let Some(builder) = app.get_app_state().merge_resolution_builder() {
+        if builder.get_currency_exchange_selection() == variant { MaterialColor::success() }
+        else { MaterialColor::danger() }
+    }
+    else { MaterialColor::Unavailable };
+
+    Panel::new()
+        .material(Material::Plastic)
+        .color(color)
+        .depth(Depth::Proud)
+        .width(Width::SmallCard)
+        .internal_padding(Padding::Small)
+        .content(
             column![
                 row![
-                    ui_string(app, label, TextSizes::SmallHeading, MaterialColors::StrongText),
-                    spacer(Orientations::Horizontal, Spacing::Fill),
+                    Text::new(label)
+                        .size(TextSize::SmallHeading)
+                        .build(app),
+                    Spacer::new(Orientation::Horizontal, Spacing::Fill).build(app),
                     select_currency_exchange_variant_button(app, variant),
                 ]
                 .spacing(Spacing::Small.size())
                 .align_y(Center),
-                
-                
-                spacer(Orientations::Vertical, Spacing::Medium),
-                panel(
-                    app,
-                    MaterialStyle {
-                        material: Materials::Plastic,
-                        color: MaterialColors::CardHollow,
-                        depth: Depths::Recessed,
-                    },
-                    PanelSize { width: Widths::Fill, height: Heights::Fill },
-                    PaddingSizes::None, {
-                        row![
-                            spacer(Orientations::Horizontal, Spacing::Medium),
-                            
-                            scrollable({
-                                let mut exchange_rate_slips: Vec<_> = currency_exchange.get_rates().iter().map(|r| { conflict_exchange_rate_slip(app, r) }).collect();
-                                exchange_rate_slips.insert(0, spacer(Orientations::Vertical, Spacing::Small));
-                                exchange_rate_slips.push(spacer(Orientations::Vertical, Spacing::Small));
-                                
-                                column(exchange_rate_slips)
-                                    .width(Fill)
-                                    .spacing(Spacing::Micro.size())
-                            })
-                            .direction(Direction::Vertical(Scrollbar::hidden())),
-                            //.spacing(Spacing::Medium.size()),
-                            
-                            spacer(Orientations::Horizontal, Spacing::Medium),
-                        ]
-                        .into()
-                    }
-                )
+
+                Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
+                PanelScroll::new()
+                    .panel_material(Material::Plastic)
+                    .panel_color(MaterialColor::CardHollow)
+                    .panel_depth(Depth::Recessed)
+                    .panel_width(Width::Fill)
+                    .panel_height(Height::Fill)
+                    .leading_trailing_space(Spacing::Small)
+                    .cross_leading_trailing_space(Spacing::Small)
+                    .content_spacing(Spacing::Micro)
+                    .content(currency_exchange.get_rates().iter().map(|r| { conflict_exchange_rate_slip(app, r) }).collect())
+                    .hide_scrollbar(true)
+                    .build(app),
             ]
             .spacing(Spacing::Small.size())
             .into()
-        }
-    )
+        )
+        .build(app)
 }
 
 /// Holds an individual `ExchangeRate` and allows it to be edited.
@@ -278,9 +239,13 @@ fn conflict_exchange_rate_slip<'a>(
 ) -> Element<'a, Signal> {
     row![
         exchange_rate_status_panel(app, rate),
-        spacer(Orientations::Horizontal, Spacing::Large),
-        ui_string(app, format!("1 {} → {} {}", rate.get_from(), rate.get_rate(), rate.get_to()), TextSizes::Interactable, MaterialColors::StrongText),
-        spacer(Orientations::Horizontal, Spacing::Fill),
+        
+        Spacer::new(Orientation::Horizontal, Spacing::Large).build(app),
+        Text::new(&format!("1 {} → {} {}", rate.get_from(), rate.get_rate(), rate.get_to()))
+            .size(TextSize::Interactable)
+            .build(app),
+        
+        Spacer::new(Orientation::Horizontal, Spacing::Fill).build(app),
     ]
     .align_y(Center)
     .spacing(0)
@@ -293,18 +258,14 @@ fn select_currency_exchange_variant_button<'a>(
     app: &'a App,
     variant: ConflictChoice,
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::CardContent,
-            depth: Depths::Proud,
-        },
-        ButtonShapes::Bloated,
-        icon("hand-pointer"),
-        Signal::MergeConflictSignal(MergeConflictSignal::SelectCurrencyExchangeVariant(variant)),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::CardContent)
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Bloated)
+        .signal(Signal::MergeConflictSignal(MergeConflictSignal::SelectCurrencyExchangeVariant(variant)))
+        .content(icon("hand-pointer").into())
+        .build(app)
 }
 
 /// Displays a full `QuantumTransaction`.
@@ -337,85 +298,93 @@ fn quantum_varient_panel<'a>(
     let value_string = transaction.value.to_string();
     let symbol_string = transaction.value.currency().to_string();
     let time_string = CurrencyExchange::as_time_price_string(transaction.get_time_price(&app.get_bank().currency_exchange));
+    let color = if quantum_transaction.is_kept() {
+        if quantum_transaction.selection() == index { MaterialColor::success() }
+        else { MaterialColor::Card }
+    }
+    else { MaterialColor::Unavailable };
+
+    Panel::new()
+        .material(Material::Plastic)
+        .color(color)
+        .depth(Depth::Proud)
+        .width(Width::SmallCard)
+        .internal_padding(Padding::None)
+        .content(
+            column![
+                Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
     
-    panel(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: if quantum_transaction.is_kept() {
-                if quantum_transaction.selection() == index { MaterialColors::success() }
-                else { MaterialColors::Card }
-            }
-            else { MaterialColors::Unavailable },
-            depth: Depths::Proud,
-        },
-        PanelSize { width: Widths::SmallCard, height: Heights::Shrink },
-        PaddingSizes::None, {
-        column![
-            spacer(Orientations::Vertical, Spacing::Medium),
-
-            // value, currency, date, and edit button
-            row![
-                spacer(Orientations::Horizontal, Spacing::Medium),
-
-                // value stack
-                column![
-                    row![
-                        ui_string(app, value_string, TextSizes::SmallHeading, MaterialColors::StrongText),
-                        spacer(Orientations::Horizontal, Spacing::Micro),
-                        ui_string(app, symbol_string, TextSizes::Body, MaterialColors::WeakText),
+                // value, currency, date, and edit button
+                row![
+                    Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
+    
+                    // value stack
+                    column![
+                        row![
+                            Text::new(&value_string)
+                                .size(TextSize::SmallHeading)
+                                .build(app),
+                            Spacer::new(Orientation::Horizontal, Spacing::Micro).build(app),
+                            Text::new(&symbol_string)
+                                .size(TextSize::Body)
+                                .color(MaterialColor::WeakText)
+                                .build(app),
+                        ]
+                        .spacing(0)
+                        .align_y(Center),
+                        
+                        Spacer::new(Orientation::Vertical, Spacing::Micro).build(app),
+                        Text::new(&time_string)
+                            .size(TextSize::Body)
+                            .color(MaterialColor::WeakText)
+                            .build(app),
                     ]
-                    .spacing(0)
-                    .align_y(Center),
-                    
-                    spacer(Orientations::Vertical, Spacing::Micro),
-                    ui_string(app, time_string, TextSizes::Body, MaterialColors::WeakText),
+                    .spacing(0),
+    
+                    // date and edit button
+                    Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
+                    Text::new(&value_string)
+                        .size(TextSize::Interactable)
+                        .color(MaterialColor::MediumText)
+                        .build(app),
+                    Spacer::new(Orientation::Horizontal, Spacing::Fill).build(app),
+                    select_quantum_transaction_variant_button(app, quantum_transaction, index),
+    
+                    Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
                 ]
                 .spacing(0),
-
-                // date and edit button
-                spacer(Orientations::Horizontal, Spacing::Medium),
-                ui_string(app, transaction.date.display(), TextSizes::Interactable, MaterialColors::MediumText),
-                spacer(Orientations::Horizontal, Spacing::Fill),
-                select_quantum_transaction_variant_button(app, quantum_transaction, index),
-
-                spacer(Orientations::Horizontal, Spacing::Medium),
-            ]
-            .spacing(0),
-
-            // description
-            spacer(Orientations::Vertical, Spacing::Medium),
-            row![
-                spacer(Orientations::Horizontal, Spacing::Medium),
-
-                ui_string(app, &transaction.description, TextSizes::Interactable, MaterialColors::StrongText),
-                spacer(Orientations::Horizontal, Spacing::Fill),
-
-                spacer(Orientations::Horizontal, Spacing::Medium),
+    
+                // description
+                Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
+                row![
+                    Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
+    
+                    Text::new(&transaction.description)
+                        .size(TextSize::Interactable)
+                        .build(app),
+                    Spacer::new(Orientation::Horizontal, Spacing::Fill).build(app),
+    
+                    Spacer::new(Orientation::Horizontal, Spacing::Medium).build(app),
+                ]
+                .spacing(0)
+                .align_y(Center),
+    
+                // tags
+                Spacer::new(Orientation::Vertical, Spacing::Small).build(app),
+                Scroll::new()
+                    .orientation(Orientation::Horizontal)
+                    .leading_trailing_space(Spacing::Small)
+                    .content_spacing(Spacing::Nano)
+                    .hide_scrollbar(true)
+                    .content(transaction.tags.iter().filter(|t| **t != Transaction::ignore_tag()).map(|tag| tag_panel(app, tag)).collect())
+                    .build(app),
+    
+                Spacer::new(Orientation::Vertical, Spacing::Medium).build(app),
             ]
             .spacing(0)
-            .align_y(Center),
-
-            // tags
-            spacer(Orientations::Vertical, Spacing::Small),
-            scrollable(
-                row({
-                    let mut tags: Vec<_> = transaction.tags.iter().filter(|t| **t != Transaction::ignore_tag()).map(|tag| {
-                        tag_panel(app, tag)
-                    }).collect();
-                    tags.insert(0, spacer(Orientations::Horizontal, Spacing::Small));
-                    tags.push(spacer(Orientations::Horizontal, Spacing::Small));
-                    tags
-                })
-                .spacing(PaddingSizes::Nano.size()),
-            )
-            .direction(Direction::Horizontal(Scrollbar::hidden())),
-
-            spacer(Orientations::Vertical, Spacing::Medium),
-        ]
-        .spacing(0)
-        .into()
-    })
+            .into()
+        )
+        .build(app)
 }
 
 /// A button that allows the user to select a variant of a `QuantumTransaction`.
@@ -425,18 +394,14 @@ fn select_quantum_transaction_variant_button<'a>(
     quantum_transaction: &QuantumTransaction,
     index: usize,
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::CardContent,
-            depth: Depths::Proud,
-        },
-        ButtonShapes::Bloated,
-        icon("hand-pointer"),
-        Signal::MergeConflictSignal(MergeConflictSignal::SelectQuantumTransactionVariant(quantum_transaction.id(), index)),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::CardContent)
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Bloated)
+        .signal(Signal::MergeConflictSignal(MergeConflictSignal::SelectQuantumTransactionVariant(quantum_transaction.id(), index)))
+        .content(icon("hand-pointer").into())
+        .build(app)
 }
 
 /// A button that builds a finished `MergeResolution`.
@@ -444,16 +409,12 @@ fn select_quantum_transaction_variant_button<'a>(
 pub fn build_resolution_button<'a>(
     app: &'a App,
 ) -> Element<'a, Signal> {
-    panel_button(
-        app,
-        MaterialStyle {
-            material: Materials::Plastic,
-            color: MaterialColors::success(),
-            depth: Depths::Proud,
-        },
-        ButtonShapes::Wide,
-        icon("rocket"),
-        Signal::MergeConflictSignal(MergeConflictSignal::Build),
-        true,
-    )
+    Button::new()
+        .material(Material::Plastic)
+        .color(MaterialColor::CardContent)
+        .depth(Depth::Proud)
+        .shape(ButtonShape::Bloated)
+        .signal(Signal::MergeConflictSignal(MergeConflictSignal::Build))
+        .content(icon("hand-pointer").into())
+        .build(app)
 }

@@ -8,8 +8,8 @@ edition = "2024"
 [workspace.dependencies]
 schrod = "1.2.4"
 # materialui = { version = "4.1.0", features = ["plotters"] }
-beachstone-core = "0.2.5"
-beachstone-iced = "0.2.5"
+beachstone-core = "0.3.1"
+beachstone-iced = "0.3.1"
 rusty-money = "0.5.0"
 rust_decimal = "1.42"
 serde = "1.0.229"

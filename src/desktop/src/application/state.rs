@@ -100,11 +100,7 @@ impl AppState {
     // getting
     /// Gets the current `material_theme`.
     #[must_use]
-    pub fn material_theme_material_ui(&self) -> MaterialTheme { self.material_theme }
-
-    /// Gets the current `material_theme`.
-    #[must_use]
-    pub fn material_theme_beachstone(&self) -> MaterialTheme {
+    pub fn material_theme(&self) -> MaterialTheme {
         match self.material_theme {
             MaterialTheme::DarkForest => { MaterialTheme::DarkForest }
             MaterialTheme::Midnight => { MaterialTheme::Midnight }

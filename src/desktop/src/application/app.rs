@@ -1,16 +1,12 @@
-use beachstone_core::materials::coloring::{MaterialColor, MaterialTheme};
-use beachstone_core::materials::material::{Depth, Material};
-use beachstone_core::materials::traits::{PageProvider, ThemeProvider};
-use beachstone_iced::components::options::{ButtonShape, DatePickerMode};
-use beachstone_iced::components::sizing::{Spacing, TextSize};
+use beachstone_core::materials::coloring::MaterialTheme;
+use beachstone_core::materials::traits::{AppFunctions, PageCapsule};
+use beachstone_iced::components::options::DatePickerMode;
 use beachstone_iced::tooling::generate_iced_palette;
 use beachstone_iced::widgets::compound::BasicPageHeader;
-use beachstone_iced::widgets::standard::{Button, Text, Widget};
+use beachstone_iced::widgets::standard::Widget;
 use iced::keyboard::key::Named;
 use iced::widget::operation::{focus_next, focus_previous};
 use iced::widget::stack;
-use iced::widget::row;
-use iced_font_awesome::fa_icon_solid as icon;
 use iced::{Element, Event, Subscription, Task, Theme, event, keyboard};
 use iced::widget::text_editor::Content;
 use nexus::data::paths;
@@ -24,7 +20,7 @@ use crate::application::signal::{AddTransactionSignal, EditTransactionSignal, Fi
 use crate::application::state::{AppState, BankState, BitWalletState, ConnectionState, FilterState, RingChartsState, SaveState, SettingsState, TagRegistrationSlipStateManager, TransactionState, TrendsState};
 use crate::pages::confirm_import_page::confirm_import_page;
 use crate::pages::confirm_legacy_import_page::confirm_legacy_import_page;
-use crate::pages::help_page::{help_button, help_page};
+use crate::pages::help_page::help_page;
 use crate::pages::merge_conflict_page::{build_resolution_button, merge_conflict_page};
 use crate::pages::minor_errors_page::minor_errors_page;
 use crate::pages::settings_page::settings_page;
@@ -71,7 +67,7 @@ pub enum Pages {
 impl Pages {
     /// Returns the name for a given `Page`.
     #[must_use]
-    pub fn name(&self) -> String {
+    fn name(&self) -> String {
         match self {
             Pages::Transactions => { "Transactions".to_string() }
             Pages::AddingTransaction => { "Adding Transaction".to_string() }
@@ -91,9 +87,28 @@ impl Pages {
         }
     }
     
+    /// Returns the description for a given `Page`.
+    #[must_use]
+    fn description(&self) -> String {
+        match self {
+            Pages::Transactions => { "Displays a list of transactions.".to_string() }
+            Pages::AddingTransaction => { "Used for adding a new transaction.".to_string() }
+            Pages::EditingTransaction => { "Used for editing an existing transaction.".to_string() }
+            Pages::Trends => { "Displays spending and earning trends over time.".to_string() }
+            Pages::TagRegistry => { "Allows tags to be edited.".to_string() }
+            Pages::Settings => { "Allows all settings to be edited.".to_string() }
+            Pages::ConfirmImport => { "Used to confirm a data import.".to_string() }
+            Pages::ConfirmLegacyImport => { "Used to confirm a legacy data import.".to_string() }
+            Pages::SyncSettings => { "Allows sync settings to be modified.".to_string() }
+            Pages::WarningsPage => { "Displays warnings and potential issues.".to_string() }
+            Pages::MinorErrorsPage => { "Displays all minor errors.".to_string() }
+            Pages::MergeConflictPage => { "Allows the user to reconcile conflicting save data.".to_string() }
+        }
+    }
+    
     /// Returns the icon name for a given `Page`.
     #[must_use]
-    pub fn icon_name(&self) -> String {
+    fn icon_name(&self) -> String {
         match self {
             Pages::Transactions => "money-bill".to_string(),
             Pages::AddingTransaction => "plus".to_string(),
@@ -112,66 +127,15 @@ impl Pages {
         }
     }
 
-    /// Returns the list of selectable `Page`s.
+    /// Returns a `PageCapsule` for a given `Page`.
     #[must_use]
-    pub fn page_pointers<'a>(app: &'a App) -> Vec<Element<'a, Signal>> {
-        let regular_pages = vec![
-            Pages::Transactions,
-            Pages::Trends,
-            Pages::TagRegistry,
-            Pages::Settings,
-        ];
-        
-        let developer_pages = vec![
-            Pages::Transactions,
-            Pages::Trends,
-            Pages::TagRegistry,
-            //Pages::BitWallets,
-            Pages::Settings,
-        ];
-
-        let pages = if app.get_app_state().developer_mode() { developer_pages } else { regular_pages };
-        
-        let mut page_pionters: Vec<_> = pages
-            .into_iter()
-            .map(|page| Pages::page_pointer(app, &page.name(), &page.icon_name(), app.app_state.page() == page, Signal::GeneralSignal(GeneralSignal::ChangePageTo(page)), true))
-            .collect();
-        page_pionters.push(help_button(app));
-        page_pionters
-    }
-    
-    /// A button that navigates to a specific page.
-    #[must_use]
-    fn page_pointer<'a, Signal: Clone + 'a>(
-        app: &'a impl ThemeProvider,
-        page_name: &str,
-        page_icon: &str,
-        is_selected: bool,
-        on_press: Signal,
-        is_active: bool,
-    ) -> Element<'a, Signal> {
-        let color = if is_selected { MaterialColor::accent(app.material_theme()) }
-        else { MaterialColor::CardContent };
-
-        Button::new()
-            .material(Material::Plastic)
-            .depth(Depth::Proud)
-            .color(color)
-            .shape(ButtonShape::Wide)
-            .is_active(is_active)
-            .signal(on_press)
-            .content(
-                row![
-                    icon(page_icon),
-                    Text::new(page_name)
-                        .size(TextSize::Interactable)
-                        .color(MaterialColor::StrongText)
-                        .build(app),
-                ]
-                .spacing(Spacing::Large.size())
-                .into(),
-            )
-            .build(app)
+    fn capsule(&self) -> PageCapsule<Signal> {
+        PageCapsule {
+            name: self.name(),
+            description: self.description(),
+            icon: self.icon_name(),
+            navigate_signal: Signal::GeneralSignal(GeneralSignal::ChangePageTo(self.clone())),
+        }
     }
 }
 
@@ -199,13 +163,23 @@ pub struct App {
     new_bit_wallet_state: BitWalletState,
     edit_bit_wallet_state: BitWalletState,
 }
-impl PageProvider for App {
-    fn page_name(&self) -> String { self.app_state.page().name() }
-    
-    fn page_icon(&self) -> String { self.app_state.page().icon_name() }
-}
-impl ThemeProvider for App {
-    fn material_theme(&self) -> MaterialTheme { self.app_state.material_theme_beachstone() }
+impl AppFunctions<Signal> for App {
+    fn material_theme(&self) -> MaterialTheme { self.app_state.material_theme() }
+
+    fn developer_mode(&self) -> bool { self.app_state.developer_mode() }
+
+    fn standard_page_capsules(&self) -> Vec<PageCapsule<Signal>> {
+        vec![
+            Pages::Transactions.capsule(),
+            Pages::Trends.capsule(),
+            Pages::TagRegistry.capsule(),
+            Pages::Settings.capsule(),
+        ]
+    }
+
+    fn developer_mode_page_capsules(&self) -> Vec<PageCapsule<Signal>> { Vec::new() }
+
+    fn current_page_capsule(&self) -> PageCapsule<Signal> { self.app_state.page().capsule() }
 }
 impl Client for App {
     fn bank(&self) -> &Bank { &self.bank }
@@ -2354,7 +2328,7 @@ impl App {
         
         let earning_ring_parse_result = self.ring_chart_state.earning_result().clone();
         let spending_ring_parse_result = self.ring_chart_state.spending_result().clone();
-        let theme = self.app_state.material_theme_material_ui();
+        let theme = self.app_state.material_theme();
         
         Task::stream(iced::stream::channel(16, move |mut sender: Sender<Signal>| async move {
             sender.send(Signal::TransactionsPageSignal(TransactionsPageSignal::StartedRenderingRingCharts)).await.ok();
@@ -2404,7 +2378,7 @@ impl App {
         else {
             let mut trend_parse = self.trends_state.trend_parse_result().clone().wont_fail("This is past an is_fail() guard clause.", "App::update_trend_parse_task()");
             let tag_resistry_copy = self.bank.tag_registry.clone();
-            let theme = self.app_state.material_theme_material_ui();
+            let theme = self.app_state.material_theme();
             
             Task::stream(iced::stream::channel(16, move |mut sender: Sender<Signal>| async move {
                 sender.send(Signal::TrendsSignal(TrendsSignal::StartedRenderingTrendParse)).await.ok();
@@ -2451,7 +2425,7 @@ impl App {
         tracing::info!("Saving preferences...");
         
         let app_data = SaveData::Preferences {
-            theme: self.app_state.material_theme_material_ui(),
+            theme: self.app_state.material_theme(),
             sync: self.app_state.sync(),
             server_address: self.app_state.server_address(),
             developer_mode: self.app_state.developer_mode(),
